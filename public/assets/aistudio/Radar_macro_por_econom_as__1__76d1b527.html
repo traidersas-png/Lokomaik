@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar macro por economías</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0a0f13;--panel:#10171d;--line:#1f2a33;--grid:#2a3a46;--tx:#d7e3ea;--mut:#7d909c;--acc:#4fd6e8;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#f3f6f8;--panel:#ffffff;--line:#d5dee4;--grid:#b9c7d1;--tx:#16222b;--mut:#5d717d;--acc:#0a8ea0;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 32px}
+header{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:18px;font-weight:600;margin:0;color:var(--acc)}
+h2{font-size:13px;font-weight:600;margin:0 0 10px}
+.sub{color:var(--mut);margin:2px 0 0;max-width:62ch}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:7px;color:var(--mut)}
+.chip i{width:10px;height:10px;border-radius:50%;border:2px solid var(--c);display:inline-block}
+.chip[aria-pressed="true"]{border-color:var(--c);color:var(--tx)}
+.chip[aria-pressed="true"] i{background:var(--c)}
+.main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:820px){.main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
+svg{width:100%;height:auto;display:block}
+.hint{color:var(--mut);font-size:11.5px;margin:8px 0 0}
+.card{border-left:3px solid var(--grid);background:var(--bg);padding:8px 12px;margin-bottom:10px}
+.card b{font-size:14px}
+dl{margin:6px 0 0;display:grid;gap:2px}
+dl div{display:flex;justify-content:space-between;gap:12px}
+dt{color:var(--mut);flex:none}
+dd{margin:0;text-align:right}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;min-width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-weight:400}
+thead th{font-weight:500;vertical-align:bottom}
+th small{display:block;color:var(--mut);font-size:10.5px}
+th:first-child{text-align:left;position:sticky;left:0;background:var(--panel);font-weight:600}
+tr.rg th,tr.rg td{color:var(--mut)}
+td.calc{color:var(--mut);font-style:italic}
+input[type=number]{width:62px;background:transparent;color:var(--tx);border:0;border-bottom:1px solid var(--grid);text-align:right;font:inherit;padding:2px}
+tr.rg input{color:var(--mut)}
+.note{color:var(--mut);font-size:11.5px;margin:10px 0 0;max-width:110ch}
+.warn{border:1px solid var(--grid);border-left:3px solid var(--acc);padding:6px 10px;margin-bottom:14px;color:var(--mut);font-size:12px}
+.tabs,.opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#hz button{padding:5px 16px}
+#hz button[aria-selected="true"],#opt button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.hzt{color:var(--mut);margin:0 0 12px;max-width:90ch}
+.mut{color:var(--mut);font-size:11.5px;margin-left:8px}
+.bias{display:flex;gap:6px;margin-top:8px}
+.bias select,.bias input,#io{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
+.bias input{flex:1;min-width:0}
+th.on{color:var(--acc)}
+td.est input{font-style:italic;color:var(--mut)}
+th.l,td.l{text-align:left}
+.tx{width:200px;text-align:left;background:transparent;color:var(--tx);border:0;border-bottom:1px solid var(--grid);font:inherit;padding:2px}
+.tx.wd{width:420px}
+.bar{display:inline-block;width:90px;height:8px;background:var(--line);border-radius:4px;vertical-align:middle;margin-right:8px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+#so button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+#so input{width:56px}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:14px;align-items:start}
+#radar{min-width:0;width:100%;height:auto}
+.rings{max-height:540px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.rw{border-left:3px solid var(--grid);background:var(--bg);padding:6px 8px}
+.rr{display:flex;gap:6px;margin-top:4px}
+.rr>div{flex:1;text-align:center;min-width:0}
+.rg{width:100%;max-width:72px;margin:0 auto}
+.rw small{display:block;color:var(--mut);font-size:10.5px;line-height:1.25}
+@media(max-width:820px){.rv{grid-template-columns:minmax(0,1fr)}.rings{max-height:none;flex-direction:row;flex-wrap:wrap}.rw{flex:1 1 170px}}
+[hidden]{display:none!important}
+#vw{display:flex;gap:8px;margin:0 0 14px}
+#vw button{padding:5px 16px}
+#vw button[aria-selected="true"],#hmz[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#v-c select,#v-c input[type=date]{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
+.hm th,.hm td{padding:5px 8px;text-align:center}
+.hm td{font-variant-numeric:tabular-nums;min-width:58px}
+.hm th.gh{color:var(--acc);font-weight:500;border-bottom:1px solid var(--grid)}
+.hm tr.avg td{color:var(--mut);font-style:italic}
+.sb{background:none;border:0;padding:0;color:var(--tx);font:inherit;cursor:pointer}
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media(max-width:820px){.wk{grid-template-columns:minmax(0,1fr)}}
+.dy{border:1px solid var(--line);background:var(--bg);padding:6px 8px;min-height:96px}
+.dy.now{border-color:var(--acc)}.dy.past{opacity:.7}
+.dh{color:var(--mut);margin-bottom:4px}.dy.now .dh{color:var(--acc)}
+.ev{border-left:3px solid var(--grid);padding:2px 6px;margin-bottom:5px;font-size:11.5px}
+.ev small{display:block;color:var(--mut)}.ev small.ok{color:var(--tx)}
+.dots{color:var(--acc);font-size:9px;letter-spacing:1px}
+.pb{border:0;background:none;color:var(--acc);padding:0 4px;cursor:pointer;font-size:10px;letter-spacing:1px}
+#clt tr.now td{background:rgba(79,214,232,.09)}#clt tr.past td{color:var(--mut)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.sg{border-left:3px solid var(--grid);background:var(--bg);padding:6px 10px}.sg b{display:block;font-weight:500;color:var(--mut);font-size:11.5px;margin-bottom:2px}
+#vw{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:6px 0;margin:0 0 10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.ag{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);background:var(--panel);padding:6px 10px;margin:0 0 14px;font-size:12px}
+.ag b{color:var(--acc)}.ag i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.ag button{margin-left:auto;padding:2px 10px}
+.stale{color:#ffb454}
+#sm{width:100%;min-height:170px;margin:0 0 14px;font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);padding:8px}
+.dh2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.dg{grid-template-columns:minmax(0,1fr)}}
+#dex,#dfc{margin:0 0 10px;line-height:1.55}
+.din{display:flex;flex-wrap:wrap;gap:8px}.din label{display:flex;flex-direction:column;font-size:10.5px;color:var(--mut)}.din input{width:64px}
+#dmd button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+circle.pt{cursor:pointer}circle.pt:hover{fill:rgba(79,214,232,.22)}circle.pt:focus-visible{stroke:var(--acc);stroke-width:2;outline:none}
+.dy{max-height:430px;overflow-y:auto}
+#cit{width:100%;min-height:120px;font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);padding:8px}
+.sp{font-size:10px;border-radius:3px;padding:0 4px;margin-left:4px}.sp.up{color:#ffb454;background:rgba(255,180,84,.12)}.sp.dn{color:var(--acc);background:rgba(79,214,232,.12)}.sp.eq{color:var(--mut)}
+.ev[data-ev]{cursor:pointer}.ev.sel{outline:1px solid var(--acc);background:rgba(79,214,232,.07)}
+.lk{border:0;background:none;padding:0;color:var(--tx);text-align:left;font:inherit;cursor:pointer;text-decoration:underline dotted var(--mut)}
+#cfl select{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 6px}
+#evi{color:var(--mut)}
+.xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.xc{border:1px solid var(--line);border-left:3px solid var(--grid);background:var(--bg);padding:8px 10px;cursor:pointer;text-align:left;font:inherit;color:var(--tx);display:flex;flex-direction:column;gap:4px}
+.xc.sel{outline:1px solid var(--acc)}.xc small{color:var(--mut);font-size:11px;line-height:1.35}
+.lean{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}.lean i{display:block;height:100%}.lean .a{background:#ffb454}.lean .b{background:var(--acc)}
+.xb{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){.xb{grid-template-columns:minmax(0,1fr)}}
+.xs{border:1px solid var(--line);background:var(--bg);padding:8px 12px}.xs p{margin:6px 0 0}.xs.a{border-left:3px solid #ffb454}.xs.b{border-left:3px solid var(--acc)}
+.bd{font-size:10.5px;border-radius:3px;padding:1px 7px}.bd.on{background:rgba(255,180,84,.18);color:#ffb454}.bd.nr{background:rgba(79,214,232,.14);color:var(--acc)}.bd.of{color:var(--mut)}
+#xn{width:100%;min-height:80px;font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);padding:8px}
+.xe{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.xc.sel{background:rgba(79,214,232,.06)}
+.balw{display:flex;align-items:center;gap:6px;margin:2px 0}.balw i{font-style:normal;font-size:10px;font-weight:700;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;color:#10171d}.ea{background:#ffb454}.eb{background:#4fd6e8}
+.bal{position:relative;flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(255,180,84,.85),var(--line) 50%,rgba(79,214,232,.85))}.bal b{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--tx);border:3px solid var(--bg);transform:translateX(-50%)}
+.xf{max-width:640px;margin:0 auto}
+.xs{position:relative}.ab{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;margin-right:8px;font-weight:700;color:#10171d;vertical-align:middle}.xs.a .ab{background:#ffb454}.xs.b .ab{background:var(--acc)}
+.ar{display:grid;grid-template-columns:minmax(0,1.3fr) 110px 100px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ar small{display:block;color:var(--mut);font-size:10.5px;line-height:1.3}
+.rb{position:relative;height:8px;background:var(--line);border-radius:4px}.rb::after{content:"";position:absolute;left:50%;top:-3px;width:1px;height:14px;background:var(--tx);opacity:.6}.rb i{position:absolute;top:0;height:100%;border-radius:4px}
+.rl{font-size:11px}.xb.one{grid-template-columns:minmax(0,1fr)}.xs ul{margin:6px 0 0;padding-left:18px}
+#xvw button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+@media(max-width:820px){.ar{grid-template-columns:minmax(0,1fr) 80px 84px}}
+.xe{flex-direction:row;flex-wrap:wrap}.xe .lk{border:1px solid var(--line);border-radius:14px;padding:3px 12px;text-decoration:none;background:var(--bg)}.xe .lk:hover{border-color:var(--acc)}
+#xw td svg{display:block}
+.zlg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;margin-top:8px;align-items:center}.zlg span{display:inline-flex;align-items:center;gap:6px}.zlg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sc{margin-left:6px;color:var(--mut);font-size:11px}
+#io{width:100%;min-height:110px;margin:8px 0}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc)}
+</style></head>
+<body><div class="wrap">
+<header>
+ <div><h1>Radar macro por economías</h1>
+ <p class="sub">Tres horizontes sobre las mismas economías: corto, medio y largo plazo, más la vista global. Cuanto más lejos del centro, mayor es el valor, no necesariamente mejor.</p></div>
+ <div class="btns"><button id="th" type="button">Tema claro</button><button id="rs" type="button">Restaurar datos</button></div>
+</header>
+<nav id="vw" role="tablist" aria-label="Vista"><button type="button" role="tab" data-v="r">Radar</button><button type="button" role="tab" data-v="c">Calendario</button><button type="button" role="tab" data-v="h">Mapa de calor</button><button type="button" role="tab" data-v="x">Dilema</button></nav>
+<div id="ag" class="ag"></div><textarea id="sm" hidden readonly aria-label="Resumen para copiar"></textarea>
+<div id="v-r">
+<div class="warn">Datos actualizados el 17 de diciembre de 2026 con publicaciones oficiales y prensa financiera (Fed, BLS, Eurostat, ONS, RBA, SNB, RBNZ, NBS, S&amp;P Global y cierres de mercado hasta el 14–15 de dic). Fed, Banco de Canadá, RBNZ, RBA, SNB y BCE ya han decidido; la decisión del Banco de Inglaterra (17) y la del Banco de Japón (18) no están confirmadas aquí. Las celdas en cursiva gris son estimaciones sin verificar; la deuda y el déficit proceden del FMI (octubre de 2026), igual que la cuenta corriente salvo Canadá, Australia y Nueva Zelanda; las demás cifras estructurales (balance del banco central, crecimiento potencial, r*, crédito) no se han refrescado. Edita cualquier celda y se guarda en este navegador.<b id="age"></b></div>
+<div id="hz" class="tabs" role="tablist" aria-label="Horizonte"></div>
+<p id="hzt" class="hzt"></p>
+<div id="opt" class="opts"></div>
+<div id="chips" role="group" aria-label="Economías visibles"></div>
+<div class="main">
+ <section class="panel"><div class="rv"><svg id="radar" viewBox="0 0 580 540" role="img" aria-label="Radar macroeconómico"></svg><div id="rings" class="rings" aria-label="Puntuaciones macro y de política"></div></div>
+ <div id="zlg" class="zlg"></div>
+ <p class="hint" id="hint"></p></section>
+ <section class="panel"><h2>Lectura</h2><div id="cards"></div></section>
+</div>
+<section class="panel" style="margin-bottom:16px"><h2>Señales</h2><div id="sig" class="sigs"></div></section>
+<section class="panel" id="det" style="margin-bottom:16px" hidden aria-live="polite">
+ <div class="dh2"><h2 id="dt2"></h2><button type="button" id="dx" aria-label="Cerrar detalle">Cerrar</button></div>
+ <div class="opts" id="dmd"><button type="button" data-dm="s">Serie de 6 meses</button><button type="button" data-dm="g">Comparar con el grupo</button></div>
+ <div class="dg"><svg id="dch" viewBox="0 0 520 250" role="img" aria-label="Gráfico de barras"></svg>
+ <div><p id="dex"></p><p id="dfc"></p><div id="din" class="din"></div><p class="mut" style="font-size:11px;margin:8px 0 0">Los meses que escribas se guardan en este navegador. Además, la página guarda sola el valor de cada mes, así que el histórico se completa con el uso. Rendimientos: media mensual (EEUU, Reino Unido, Japón) o último dato del mes (Bund).</p></div></div></section>
+<section class="panel" style="margin-bottom:16px"><h2>Puntuación por economía</h2>
+ <div class="opts" id="so"><button type="button" data-s="m" aria-pressed="true">Ordenar por macro</button><button type="button" data-s="p" aria-pressed="false">Ordenar por política</button>
+ <span class="mut">Pesos: crecimiento <input id="wg" type="number" min="0" step="5" aria-label="Peso crecimiento"> inflación <input id="wi" type="number" min="0" step="5" aria-label="Peso inflación"> balance <input id="wb" type="number" min="0" step="5" aria-label="Peso balance"></span></div>
+ <div class="scroll"><table id="rank"></table></div>
+ <p class="note">Macro (1–10): puntuación relativa a las 10 economías, donde 5,5 es la media del grupo; más alto es mejor. Crecimiento = PIB, PMI, empleo y paro (menos es mejor). Inflación = cercanía de IPC y subyacente al 2 %. Balance = deuda y déficit (menos es mejor) y cuenta corriente. Política (1–5): dureza de la política, de 1 muy laxa a 5 muy restrictiva, a partir de la brecha tipo real − r* (50 %), los tipos descontados a 12 meses (30 %) y la trayectoria prevista hasta fin de 2027 (20 %). Las cifras de los botones de economía son macro · política.</p></section>
+<section class="panel" style="margin-bottom:16px"><h2>Política monetaria y previsión</h2>
+ <div class="scroll"><table id="polt"></table></div>
+ <p class="note">Tipo, descontado, fin de 2027 y postura se leen de la tabla de datos. Las columnas de texto se editan aquí; las probabilidades son aproximadas, a partir de futuros y encuestas.</p></section>
+<section class="panel"><h2>Datos y escalas</h2>
+ <div class="scroll"><table id="tbl"></table></div>
+ <p class="note">Real 10a = 10 años − IPC (ex post). Tipo real = tipo − subyacente. Brecha política = tipo real − r* (más de +0,5 pp, restrictiva; menos de −0,5 pp, acomodaticia). Descontado 12m = recortes (−) o subidas (+) que descuenta el mercado, en pb. Tipo = tipo oficial de referencia (EEUU: punto medio del rango; depósito BCE; LPR a 1 año en China; SNB; OCR). Inflación y paro son la última lectura publicada de cada economía (de septiembre a noviembre). Descontado 12m es una aproximación a partir de futuros y encuestas; las decisiones de Fed, BCE, BoE, BoJ y BoC de diciembre pueden moverlo. Las previsiones 2027 proceden de la mediana de la Fed, el BoE, el BoJ, economiesuisse y la encuesta del RBNZ cuando existen; el resto son estimaciones (cursiva gris). Las columnas en cian son las que dibuja el horizonte activo; las filas de escala fijan centro y borde en modo fijo.</p>
+<details><summary>Importar o exportar tabla (TSV)</summary>
+<textarea id="io" aria-label="Tabla en texto separado por tabuladores" spellcheck="false"></textarea>
+<div class="btns"><button id="ex" type="button">Exportar</button><button id="im" type="button">Importar</button><button id="bk" type="button">Copia completa</button><button id="rb" type="button">Restaurar copia</button></div>
+<p class="note" id="iom">Pega una hoja con la primera columna con el nombre de la economía y la primera fila con los nombres de los indicadores; las columnas que no coincidan se ignoran.</p></details>
+</section>
+</div>
+<div id="v-c" hidden>
+<section class="panel" style="margin-bottom:16px"><h2>Calendario <span class="mut" id="wkt"></span></h2>
+ <div class="opts"><button type="button" data-w="-1">‹ Semana anterior</button><button type="button" data-w="0">Esta semana</button><button type="button" data-w="1">Semana siguiente ›</button></div>
+ <div id="cfl" class="opts" role="group" aria-label="Filtros del calendario"></div>
+ <div class="wk" id="wkg"></div></section>
+<section class="panel" id="evd" style="margin-bottom:16px" hidden aria-live="polite">
+ <div class="dh2"><h2 id="evt"></h2><button type="button" id="evx">Cerrar</button></div>
+ <div class="dg"><svg id="evch" viewBox="0 0 520 250" role="img" aria-label="Anterior, previsión y actual o escenario"></svg>
+ <div><div class="din" id="evin"></div><p id="evw" style="margin:10px 0"></p><p id="evi" style="margin:0 0 10px"></p><div class="row2"><button type="button" id="eva">Aplicar al radar</button><span id="evm" class="mut"></span></div></div></div></section>
+<section class="panel" style="margin-bottom:16px"><h2>Importar calendario de Investing</h2>
+ <p class="mut" style="margin:0 0 8px">Copia la tabla del calendario económico de Investing.com (en español) y pégala aquí. Los eventos se colocan por día y hora de Madrid; si ya existen, se actualizan con el dato real, la previsión y el anterior.</p>
+ <textarea id="cit" aria-label="Calendario de Investing pegado" spellcheck="false" placeholder="Hora	Div.	Evento	Importancia	Actual	Previsión	Anterior …"></textarea>
+ <div class="row2"><select id="cfi" aria-label="Importancia mínima"><option value="2">Importancia media y alta</option><option value="3">Solo importancia alta</option><option value="1">Todos los eventos</option></select><button id="cim" type="button">Importar</button><span id="cio" class="mut"></span></div></section>
+<section class="panel"><h2>Eventos</h2><div class="scroll"><table id="clt"></table></div>
+ <div class="row2"><input id="cd" type="date" aria-label="Fecha"><select id="ce" aria-label="Economía"></select><select id="ci" aria-label="Impacto"><option value="3">Impacto alto</option><option value="2">Impacto medio</option><option value="1">Impacto bajo</option></select><input id="cn" class="tx" type="text" placeholder="Evento" aria-label="Evento"><input id="cx" class="tx" type="text" placeholder="Esperado" aria-label="Esperado"><button id="ca" type="button">Añadir</button></div>
+ <p class="note">Los puntos indican el impacto esperado; púlsalos para cambiarlo. Anota el resultado en la fila del evento y aparecerá marcado en la semana.</p></section></div>
+<div id="v-h" hidden>
+<section class="panel"><h2>Mapa de calor</h2>
+ <div class="opts"><button id="hmz" type="button" aria-pressed="true">Escala relativa (z)</button><button id="hmd" type="button" aria-pressed="false">Cambio vs instantánea</button></div>
+ <div class="scroll"><table id="hmt" class="hm"></table></div>
+ <p class="note">Verde = favorable y rojo = desfavorable en actividad, precios y balance (paro, IPP, deuda y déficit, menos es mejor; inflación, cuanto más cerca del 2 %). En tipos y política no hay juicio: azul = bajo y ámbar = alto. Pulsa una cabecera para ordenar. Con la escala relativa el color compara con las demás economías; con rango fijo usa las escalas de la tabla de datos del radar.</p></section></div>
+<div id="v-x" hidden>
+<section class="panel" style="margin-bottom:16px"><h2>Dilema <span class="mut">· la encrucijada de cada economía y qué la decidiría</span></h2>
+ <div id="xg" class="xg"></div></section>
+<section class="panel" id="xd" style="margin-bottom:16px"></section>
+<p class="note">Lectura propia a partir de los datos del radar y del calendario: no es una previsión ni una recomendación. Los umbrales son orientativos; el valor de cada indicador se lee en vivo de la tabla de datos, así que las señales cambian al editarla.</p></div>
+</div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),cl=x=>Math.min(1,Math.max(0,x)),av=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const f=v=>Number.isFinite(+v)?(+v).toFixed(1).replace('.',','):'–';
+const sg=v=>Number.isFinite(v)?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1).replace('.',','):'–';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I=(k,n,u,min,max,c)=>({k,n,u,min,max,c});
+const L=[I('pib','PIB','% a/a',-2,6),I('emp','Empleo','% a/a',-1,3),I('paro','Paro','%',2,12),I('ipc','IPC','% a/a',-1,6),I('sub','Subyacente','% a/a',-1,6),I('ipp','IPP','% a/a',-4,8),I('tipo','Tipo oficial','%',0,6),I('y2','2 años','%',0,6),I('y10','10 años','%',0,6),I('deuda','Deuda/PIB','%',30,250),I('cc','C. corriente','% PIB',-6,6),I('pmi','PMI','índice',40,60),I('desc','Descontado 12m','pb',-100,100),I('cred','Crédito','% a/a',-2,15),I('def','Déficit/PIB','%',0,10),I('bce','Balance BC','% PIB',0,120),I('pot','Crec. potencial','%',0,5),I('rstar','r* real neutral','%',-1,3),I('ft27','Tipo fin 2027','%',0,6),I('fp27','PIB prev. 2027','% a/a',-2,6),I('fi27','IPC prev. 2027','% a/a',-1,6),I('pmim','PMI manufacturero','índice',40,60),I('pmis','PMI servicios','índice',40,60),
+I('real','Real 10a','pp',-2,4,d=>d.y10-d.ipc),I('curva','Curva 10a−2a','pp',-1,2,d=>d.y10-d.y2),I('brecha','Brecha política','pp',-3,3,d=>d.tipo-d.sub-d.rstar)];
+const X=Object.fromEntries(L.map(a=>[a.k,a])),ED=L.filter(a=>!a.c);
+const HZ={
+c:{n:'Corto',t:'0–3 meses · qué mueve el precio ahora: actividad adelantada, inflación, tipos descontados y curva corta.',a:['pmi','emp','ipc','sub','ipp','tipo','desc','y2','curva','real']},
+m:{n:'Medio',t:'3–12 meses · el ciclo: crecimiento, empleo, postura de política frente a r* y crédito.',a:['pib','pmi','emp','paro','sub','tipo','brecha','real','cred','def']},
+l:{n:'Largo',t:'1–5 años · estructura y balance: crecimiento potencial, deuda, déficit, cuenta corriente y balance del banco central.',a:['pot','pib','paro','sub','y10','real','deuda','def','cc','bce']},
+p:{n:'Política',t:'Bancos centrales y previsión · tipo actual y descontado, tipo previsto a fin de 2027, postura frente a r* y consenso de PIB e inflación para 2027.',a:['tipo','desc','brecha','ft27','y2','curva','real','fi27','fp27','bce']},
+g:{n:'Global',t:'Las doce variables generales de la primera versión.',a:['pib','emp','paro','ipc','sub','ipp','tipo','y2','y10','real','deuda','cc']}};
+// pib,emp,paro,ipc,sub,ipp,tipo,y2,y10,deuda,cc,pmi,desc,cred,def,bce,pot,rstar
+const SEED=[
+['us','EEUU','#4fd6e8',[2.3,0.5,4.0,3.7,2.6,6.5,3.875,4.79,5.01,124,-3.8,54.6,75,4.5,6.0,21,2.0,1.0],[]],
+['ez','Eurozona','#f2c14e',[1.3,0.5,6.6,3.7,2.4,7.0,2.5,2.8,3.34,88,2.5,51.9,40,3.0,3.2,38,1.0,0.3],['ipp','y2','emp']],
+['es','España','#ff6b6b',[2.7,2.0,10.3,4.9,3.5,7.0,2.5,2.9,4.0,100,2.5,54,40,2.5,2.8,38,1.5,0.3],['ipp','y2','y10','emp','pmi']],
+['uk','Reino Unido','#b58cff',[1.4,0.0,4.6,3.6,2.8,5.1,4.0,4.4,5.1,102,-3.5,52.3,50,3.5,4.8,28,1.2,0.8],['y2','emp','desc']],
+['jp','Japón','#7bd88f',[0.7,0.4,2.6,2.3,2.2,7.1,1.25,1.85,2.73,230,4.0,51.5,60,3.0,3.5,100,0.5,0.0],['pib','paro','emp']],
+['cn','China','#ff9f43',[4.5,0.0,5.2,0.7,0.8,5.7,3.0,1.3,1.6,95,3.7,49.3,0,7.5,8.0,45,4.0,1.0],['y2','emp','desc']],
+['ca','Canadá','#5da9ff',[1.5,0.5,6.4,3.1,1.9,5.0,2.5,3.0,4.2,110,-1.5,49,45,4.5,1.8,7,1.5,0.5],['pib','emp','ipp','y2','y10','pmi']],
+['au','Australia','#e86fb0',[2.1,1.0,4.9,4.9,3.8,5.0,4.85,4.5,5.0,50,-2.0,46.1,-20,6.5,2.0,18,2.2,0.8],['ipp','y2','y10','emp','desc']],
+['ch','Suiza','#9aa7b0',[2.6,0.8,3.0,1.4,0.6,2.0,0.0,0.3,0.7,35,6.0,48,40,3.5,0.0,95,1.3,0.0],['paro','ipp','y2','y10','emp','pmi','desc']],
+['nz','Nueva Zelanda','#2bb5a0',[2.6,0.2,5.7,3.7,3.0,4.0,2.75,3.8,4.7,50,-3.5,52,55,5.0,3.0,12,2.0,0.8],['sub','ipp','y10','emp','pmi','desc']]];
+const FC={us:[4.6,2.0,3.0],ez:[3.0,1.2,2.7],es:[3.0,2.0,2.7],uk:[4.25,1.3,3.8],jp:[1.75,0.7,2.6],cn:[2.85,4.0,1.0],ca:[2.75,1.8,2.8],au:[4.6,1.8,3.5],ch:[0,1.5,0.9],nz:[3.5,2.6,3.0]};
+const EXF={us:['fp27','fi27'],ez:['ft27','fp27','fi27'],es:['ft27','fp27','fi27'],uk:['ft27','fi27'],jp:['ft27'],cn:['ft27','fp27','fi27'],ca:['ft27','fp27','fi27'],au:['ft27','fp27','fi27'],ch:['ft27','fi27'],nz:['fi27']};
+SEED.forEach(r=>{r[3].push(...FC[r[0]]);r[4].push(...EXF[r[0]])});
+const PM={us:[52.2,51.7],ez:[52.1,50.9],es:[52.3,NaN],uk:[51.5,50.5],jp:[54.8,52.7],cn:[49.4,49.7],ca:[50.1,NaN],au:[48.7,46.2],ch:[56.7,NaN],nz:[54.1,51.7]};
+SEED.forEach(r=>{r[3].push(...PM[r[0]]);if(r[0]==='nz')r[4].push('pmis')});
+const POL={
+us:{bc:"Fed",next:"9 dic",exp:"+25 pb → 4,00–4,25 % (~97 %)",nota:"Mediana de septiembre: 4,1 % a fin de 2026 y de 2027; el mercado descuenta dos subidas más en 2027. Tensión entre inflación energética y nóminas débiles."},
+ez:{bc:"BCE",next:"17 dic",exp:"+25 pb → depósito 2,75 % (~98 %)",nota:"JP Morgan ve 3,0 % tras marzo y Goldman fija el techo en 2,75 %. Traspaso a salarios débil; el QT sigue al ritmo previsto."},
+es:{bc:"BCE",next:"17 dic",exp:"+25 pb (política común del BCE)",nota:"Con subyacente en 3,5 % el tipo real es negativo: la postura es más laxa para España que para el conjunto del área."},
+uk:{bc:"Banco de Inglaterra",next:"17 dic",exp:"+25 pb → 4,25 % (~90 %)",nota:"El BoE proyecta IPC máximo del 4,9 % en el 2T 2027 y vuelta al 2 % en el 3T 2028. Bailey ve prima de riesgo en un mercado por encima del 4,25 %."},
+jp:{bc:"Banco de Japón",next:"18 dic",exp:"+25 pb → 1,50 % (~80 %)",nota:"Terminal esperado de 1,75–2,0 % a mediados de 2027. Yen cerca de 160 por dólar, con riesgo de intervención."},
+cn:{bc:"PBoC",next:"LPR ~21 dic",exp:"Sin cambios (LPR 3,0 % / 3,5 %)",nota:"Nuevo marco con tipo overnight en 1,25 %. El apoyo llega por herramientas dirigidas y política fiscal; encuesta Reuters: sin cambios hasta el 1T 2027."},
+ca:{bc:"Banco de Canadá",next:"9 dic",exp:"+25 pb → 2,75 % (~89 %)",nota:"Al menos otra subida a mediados de 2027 según Reuters. Rango neutral de 2,25–3,25 %; inflación energética en torno al 3 % durante más de un año."},
+au:{bc:"RBA",next:"8 dic",exp:"Mantener 4,85 % (~82–97 %)",nota:"Cinco subidas en 2026. El mercado ve recortes en 6–8 meses; Standard Chartered no los espera hasta el 3T 2027."},
+ch:{bc:"SNB",next:"10 dic",exp:"Mantener 0 % (~72–89 %)",nota:"El mercado descuenta casi tres subidas hasta 2027; economiesuisse espera +25 pb ya en diciembre y una encuesta sitúa la primera en junio de 2027."},
+nz:{bc:"RBNZ",next:"9 dic",exp:"Subida probable hacia 3,00 %",nota:"Mantuvo 2,75 % en octubre con votación 4-3. Encuesta del RBNZ: OCR medio de 3,05 % a fin de año y 3,40 % dentro de un año; BNZ ve un máximo de 3,75 %."}};
+const UPD={us:{ipc:3.7,sub:2.9,tipo:4.125,y2:4.72,y10:4.86,desc:50,ft27:4.6},ez:{y2:3.01,y10:3.09,desc:50,ft27:3.0},es:{y2:3.1,y10:3.75,desc:50,ft27:3.0},uk:{paro:4.7,y10:4.98,desc:30},jp:{y2:1.75,y10:2.56},cn:{ipc:0.6,ipp:5.3},ca:{tipo:2.75,desc:25},au:{desc:-15,ft27:4.6},ch:{desc:20,ft27:0.25,fi27:0.9},nz:{tipo:3.0,desc:50,ft27:3.5}};
+for(const id in UPD){const r=SEED.find(q=>q[0]===id);for(const k in UPD[id])r[3][ED.findIndex(a=>a.k===k)]=UPD[id][k]}
+[['ca','ipc',2.4],['us','ipp',5.7],['ez','tipo',2.75],['es','tipo',2.75],['ez','desc',25],['es','desc',25],['uk','y2',4.6],['us','def',8.5],['ez','def',3.6],['es','def',2.4],['uk','def',3.8],['jp','def',1.4],['cn','def',8],['ca','def',2.5],['au','def',3.2],['ch','def',0.2],['nz','def',4.1],['us','cc',-3.9],['ez','cc',1.2],['es','cc',2.6],['uk','cc',-3.3],['jp','cc',4.6],['ch','cc',6.2],['uk','pib',1.9],['au','paro',4.8],['ca','sub',1.8],['cn','paro',5.1],['us','pmi',51.3],['ez','pmi',51.3],['uk','pmi',50.5],['uk','desc',25],['jp','tipo',1.5],['jp','sub',2.6],['jp','desc',35],['jp','pmi',53.0],['cn','pmi',50.0],['us','y10',4.98],['uk','y10',5.01],['jp','y10',2.70],['ez','y10',3.18],['es','y10',3.73],['ca','y10',3.70],['au','y10',4.78],['ch','y10',0.50],['cn','y10',1.49],['uk','y2',4.46],['jp','y2',1.87],['cn','y2',1.2],['ca','y2',3.2],['au','y2',4.48],['ch','y2',0.25],['nz','y2',3.88],['nz','y10',4.70],['ch','paro',3.1],['jp','paro',2.4],['es','pmi',51.8],['ca','pmi',47.9],['nz','pmi',52.4],['ca','desc',10]].forEach(([id,k,v])=>{SEED.find(q=>q[0]===id)[3][ED.findIndex(a=>a.k===k)]=v});
+['ca','au','nz'].forEach(id=>SEED.find(q=>q[0]===id)[4].push('cc'));
+['es','ca','au','ch','nz'].forEach(id=>{const r=SEED.find(q=>q[0]===id);r[4]=r[4].filter(k=>k!=='y10')});
+Object.entries({us:126.8,ez:88,es:97.6,uk:102,jp:199.4,cn:104.4,ca:115.6,au:52.6,ch:38.3,nz:57.1}).forEach(([id,v])=>{SEED.find(q=>q[0]===id)[3][ED.findIndex(a=>a.k==='deuda')]=v});
+SEED.find(q=>q[0]==='ez')[4]=SEED.find(q=>q[0]==='ez')[4].filter(k=>k!=='y2');
+SEED.find(q=>q[0]==='ch')[4]=SEED.find(q=>q[0]==='ch')[4].filter(k=>k!=='fi27');
+SEED.find(q=>q[0]==='jp')[4].push('y2');
+const PU={
+us:{next:"ene 2027",exp:"Inclinación a otra subida de 25 pb (futuros)",nota:"Subió el 9 de dic a 4,00–4,25 % (12-0); la mediana de fin de 2027 es 4,6 %, dos subidas más. IPC de noviembre 3,7 % y subyacente 2,9 %. El petróleo a la baja (WTI ~77 $) ha empujado los bonos al alza."},
+ez:{exp:"+25 pb → depósito 2,75 % (casi seguro)",nota:"Tercera subida del año y último comité de Lagarde; el mercado da ~90 % a otra subida hasta julio con su sucesora. El Schatz a 2 años está en ~3,01 % y el Bund a 10 años en ~3,09 %."},
+uk:{exp:"+25 pb → 4,25 %, dividido (30 de 47 economistas)",nota:"El paro subió al 4,7 % y recortó las probabilidades de subida; la libra, en mínimos de 20 meses. IPC de noviembre y PMI el miércoles 16. Gilt a 10 años ~4,98 %. El BoE proyecta IPC máximo del 4,9 % en el 2T 2027."},
+jp:{exp:"+25 pb → 1,50 % (casi seguro)",nota:"Tercera subida del año y tipo más alto desde 1995. Otra de 25 pb descontada antes de junio de 2027. Yen ~161 por dólar, con riesgo de intervención; JGB a 10 años ~2,56 %, mínimos de siete meses."},
+cn:{nota:"IPC de noviembre 0,6 %, subyacente 0,8 % e IPP 5,3 % (baja desde 5,7 %). LPR sin cambios (3,0 % / 3,5 %); el apoyo llega por herramientas dirigidas y política fiscal."},
+ca:{next:"ene 2027",exp:"Subió +25 pb a 2,75 % el 9 dic",nota:"Segunda subida seguida; retiró la pista de más subidas de octubre. Paro del 6,4 %."},
+au:{next:"8–9 feb 2027",exp:"Mantenido en 4,85 % el 8 dic (unánime)",nota:"Cinco subidas en 2026 (125 pb). Bullock no descarta otra; AMP espera recortes desde agosto de 2027. Inflación por encima del 3 % casi todo 2027."},
+ch:{next:"mar 2027",exp:"Mantenido en 0 % el 10 dic (sexta vez)",nota:"El SNB sube su previsión de inflación 2027–28 al 0,9 % y no descarta actuar; sigue dispuesto a intervenir en divisas. Nomura no espera subidas antes de 2028."},
+nz:{next:"feb 2027",exp:"Subió +25 pb a 3,00 % el 9 dic",nota:"El RBNZ ve «probables» más subidas; su trayectoria llega al 3,5 %."}};
+for(const id in PU)Object.assign(POL[id],PU[id]);
+Object.assign(POL.ez,{next:'feb 2027',exp:'Subió 25 pb a 2,75 % el 17 de diciembre (tercera subida del año)',nota:'Nordea espera un último alza a 3,0 % en marzo de 2027. Bund a 10 años ~3,1 % y Schatz a 2 años ~3,0 %.'});Object.assign(POL.es,{next:'feb 2027',exp:'Política común del BCE: 2,75 % desde el 17 de diciembre'});Object.assign(POL.jp,{next:'ene 2027',exp:'Subió 25 pb a 1,50 % el 18 de diciembre (7-2)',nota:'Dijo que seguirá subiendo sin dar fechas; Deutsche Bank espera otra en marzo, con techo en 1,75 %. El yen sigue cerca de 161 por dólar.'});Object.assign(POL.uk,{next:'feb 2027',exp:'Mantuvo 4,00 % por 5 votos a 4 (cuatro votaron por subir)',nota:'IPC de noviembre 3,6 % (previsto 3,7 %), paro 4,7 % y PMI compuesto de diciembre en 50,5, el más débil en meses.'});
+const P=id=>Object.assign({},POL[id],S.mp[id]||{});
+function pol(){
+ const ps=g=>g>.5?'restrictiva':g<-.5?'acomodaticia':'neutral';
+ $('#polt').innerHTML='<thead><tr><th></th><th class="l">Banco central</th><th>Tipo<small>%</small></th><th>Desc. 12m<small>pb</small></th><th>Fin 2027<small>%</small></th><th>Postura</th><th class="l">Próxima reunión</th><th class="l">Decisión esperada</th><th class="l">Orientación y riesgos</th></tr></thead><tbody>'
+ +SEED.map(([id,n,col])=>{const d=S.d[id],p=P(id);return `<tr><th style="color:${col}">${n}</th><td class="l">${esc(p.bc)}</td><td>${f(d.tipo)}</td><td>${sg(d.desc)}</td><td>${f(d.ft27)}</td><td>${ps(d.tipo-d.sub-d.rstar)}</td>`
+ +[['next','Próxima reunión'],['exp','Decisión esperada'],['nota','Orientación']].map(([k,l])=>`<td class="l"><input type="text" class="tx${k==='nota'?' wd':''}" value="${esc(p[k]||'')}" data-mp="${id}" data-f="${k}" aria-label="${n}, ${l}"></td>`).join('')+'</tr>'}).join('')+'</tbody>';
+}
+const MG={g:{k:[['pib',1],['pmi',1],['emp',1],['paro',-1]]},i:{k:[['ipc',0],['sub',0]]},b:{k:[['deuda',-1],['def',-1],['cc',1]]}};
+const gd=(id,k,dr)=>{const v=S.d[id][k];return dr===0?-Math.abs(v-2):dr*v};
+const c10=z=>Math.min(10,Math.max(1,5.5+2.25*z)),c5=a=>Math.min(5,Math.max(1,3+8*(a-.5))),PL=['','muy laxa','laxa','neutral','restrictiva','muy restrictiva'];
+function scores(){
+ const R={},fn={};
+ for(const g in MG)fn[g]=MG[g].k.map(([k,dr])=>{const xs=SEED.map(r=>gd(r[0],k,dr)),m=av(xs),sd=Math.sqrt(av(xs.map(x=>(x-m)**2)))||1;return id=>Math.max(-2,Math.min(2,(gd(id,k,dr)-m)/sd))});
+ const W=S.w,tw=(W.g+W.i+W.b)||1;
+ SEED.forEach(([id])=>{
+  const c={};for(const g in MG)c[g]=av(fn[g].map(h=>h(id)));
+  const d=S.d[id],Z=(W.g*c.g+W.i*c.i+W.b*c.b)/tw,br=d.tipo-d.sub-d.rstar;
+  const a=.5*cl((br+3)/6)+.3*cl((d.desc+100)/200)+.2*cl((d.ft27-d.tipo+1)/2.5),pp=c5(a);
+  R[id]={m:c10(Z),c:{g:c10(c.g),i:c10(c.i),b:c10(c.b)},p:pp,pl:PL[Math.round(pp)]};
+ });
+ SEED.map(r=>r[0]).sort((x,y)=>R[y].m-R[x].m).forEach((id,i)=>R[id].r=i+1);
+ return R;
+}
+function rank(){
+ const R=scores(),bar=(v,mx)=>`<span class="bar"><i style="width:${(v/mx*100).toFixed(0)}%"></i></span>`;
+ const ids=SEED.map(r=>r[0]).sort((x,y)=>S.sort==='p'?R[y].p-R[x].p:R[y].m-R[x].m);
+ $('#rank').innerHTML='<thead><tr><th></th><th class="l">Macro (1–10)</th><th>Crec.</th><th>Infl.</th><th>Balance</th><th class="l">Política (1–5)</th><th class="l">Postura</th></tr></thead><tbody>'
+ +ids.map((id,i)=>{const[,n,col]=SEED.find(r=>r[0]===id),r=R[id];return `<tr><th style="color:${col}">${i+1}. ${n}</th><td class="l">${bar(r.m,10)}<b>${f(r.m)}</b> <span class="mut">#${r.r}</span></td><td>${f(r.c.g)}</td><td>${f(r.c.i)}</td><td>${f(r.c.b)}</td><td class="l">${bar(r.p,5)}<b>${f(r.p)}</b></td><td class="l">${r.pl}</td></tr>`}).join('')+'</tbody>';
+}
+function ring(v,mx,col,t){
+ const C=163.36,o=(C*(1-v/mx)).toFixed(1);let k='';
+ for(let i=0;i<mx;i++){const a=i*2*Math.PI/mx,sa=Math.sin(a),ca=Math.cos(a);k+=`<line x1="${(32+22.5*sa).toFixed(1)}" y1="${(32-22.5*ca).toFixed(1)}" x2="${(32+29.5*sa).toFixed(1)}" y2="${(32-29.5*ca).toFixed(1)}" stroke="var(--panel)" stroke-width="1.6"/>`}
+ return `<svg viewBox="0 0 64 64" class="rg" role="img" aria-label="${t}"><title>${t}</title><circle cx="32" cy="32" r="26" fill="none" stroke="var(--line)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${col}" stroke-width="7" stroke-dasharray="${C} ${C}" stroke-dashoffset="${o}" transform="rotate(-90 32 32)"/>${k}<text x="32" y="33" text-anchor="middle" font-size="15" font-weight="600" fill="var(--tx)">${f(v)}</text><text x="32" y="44" text-anchor="middle" font-size="8" fill="var(--mut)">/${mx}</text></svg>`;
+}
+function rings(){
+ const R=scores(),v=vis();
+ $('#rings').innerHTML=v.map(([id,n,col])=>`<div class="rw" style="border-left-color:${col}"><b style="color:${col}">${n}</b><div class="rr"><div>${ring(R[id].m,10,col,`${n}: macro ${f(R[id].m)} de 10, puesto ${R[id].r}`)}<small>Macro · #${R[id].r}</small></div><div>${ring(R[id].p,5,col,`${n}: política ${f(R[id].p)} de 5, ${R[id].pl}`)}<small>Política · ${R[id].pl}</small></div></div></div>`).join('');
+}
+const wset=()=>{$('#wg').value=S.w.g;$('#wi').value=S.w.i;$('#wb').value=S.w.b;document.querySelectorAll('#so button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===S.sort)))};
+const KEY='radar-macro-v1',DV='2026-12-17',DR=9;
+const SV=Object.fromEntries(SEED.map(r=>[r[0],Object.fromEntries(ED.map((a,i)=>[a.k,r[3][i]]))])),STR=['bce','pot','rstar','cred'];
+const est=(id,k)=>(STR.includes(k)||SEED.find(r=>r[0]===id)[4].includes(k))&&S.d[id][k]===SV[id][k]?' class="est" title="Estimación sin verificar"':'';
+let S;
+const fresh=()=>({dv:DV,dr:DR,cm:'e',cmv:2,ad:{e:{},d:{}},view:'r',wk:0,hmz:1,hmd:0,hs:'',hd:1,cal:CAL.map((c,i)=>({i,d:c[0],e:c[1],n:c[2],x:c[3],r:c[4],p:c[5]})),nid:CAL.length,mp:{},w:{g:40,i:30,b:30},sort:'m',on:['us','ez'],theme:'dark',hz:'m',mode:'r',avg:0,ghost:0,snap:null,v:{},
+ rng:Object.fromEntries(L.map(a=>[a.k,[a.min,a.max]])),
+ d:Object.fromEntries(SEED.map(([id,,,v])=>[id,Object.fromEntries(ED.map((a,i)=>[a.k,v[i]]))]))});
+function load(){
+ S=fresh();
+ try{
+  const j=JSON.parse(localStorage.getItem(KEY)||'null');if(!j)return;
+  if(Array.isArray(j.on))S.on=j.on.filter(x=>SEED.some(s=>s[0]===x));
+  if(j.theme==='light')S.theme='light';
+  if(HZ[j.hz])S.hz=j.hz;
+  if(j.mode==='z')S.mode='z';
+  S.avg=j.avg?1:0;S.ghost=j.ghost?1:0;
+  if(j.mp&&typeof j.mp==='object')S.mp=j.mp;
+  if(j.w&&[j.w.g,j.w.i,j.w.b].every(x=>Number.isFinite(x)&&x>=0))S.w=j.w;
+  if(j.sort==='p')S.sort='p';
+  if(j.cmv===2&&['v','e','d'].includes(j.cm))S.cm=j.cm;if(j.ad&&typeof j.ad==='object')S.ad=Object.assign({e:{},d:{}},j.ad);
+  if(Array.isArray(j.cal))S.cal=j.cal;if(Number.isFinite(j.nid))S.nid=j.nid;if(['r','c','h','x'].includes(j.view))S.view=j.view;S.wk=Number.isFinite(j.wk)?j.wk:0;S.hmz=j.hmz===0?0:1;S.hmd=j.hmd?1:0;if(typeof j.hs==='string')S.hs=j.hs;S.hd=j.hd===-1?-1:1;
+  if(j.v&&typeof j.v==='object')S.v=j.v;
+  if(j.snap&&j.snap.d&&j.snap.t)S.snap=j.snap;else S.ghost=0;
+  if(j.dv===DV&&j.dr===DR)for(const id in S.d)for(const k in S.d[id]){const r=j.d&&j.d[id]&&j.d[id][k],v=Number(r);if(r!=null&&Number.isFinite(v))S.d[id][k]=v}
+  for(const k in S.rng)if(j.rng&&Array.isArray(j.rng[k])&&j.rng[k].every(Number.isFinite))S.rng[k]=j.rng[k];
+ }catch(e){}
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const D=(id,s)=>s?S.snap.d[id]:S.d[id];
+const val=(id,a,s)=>{const d=D(id,s);return a.c?a.c(d):d[a.k]};
+const rsc=(a,v)=>{const[lo,hi]=S.rng[a.k];return hi>lo&&Number.isFinite(v)?cl((v-lo)/(hi-lo)):0};
+const stat=a=>{const xs=SEED.map(s=>val(s[0],a)),m=av(xs);return[m,Math.sqrt(av(xs.map(x=>(x-m)**2)))||1]};
+const sc=(id,a,s)=>{const v=val(id,a,s);if(S.mode==='z'){const[m,sd]=stat(a);return cl((v-m)/sd/4+.5)}return rsc(a,v)};
+const gm=a=>S.mode==='z'?.5:rsc(a,stat(a)[0]);
+const vis=()=>SEED.filter(s=>S.on.includes(s[0]));
+const ax=()=>HZ[S.hz].a.map(k=>X[k]);
+
+const GRP={pib:'a',emp:'a',paro:'a',pmi:'a',pmim:'a',pmis:'a',fp27:'a',ipc:'p',sub:'p',ipp:'p',fi27:'p',tipo:'t',y2:'t',y10:'t',real:'t',desc:'t',brecha:'t',curva:'t',ft27:'t',deuda:'b',cc:'b',def:'b',bce:'b',cred:'b',pot:'b'};
+const GN={a:['Actividad','#5da9ff'],p:['Precios','#e86fb0'],t:['Tipos y política','#b58cff'],b:['Balance','#4fd6e8']};
+const DIRD={e:{pib:'t',emp:'u',paro:'d',ipc:'t',sub:'t',ipp:'d',tipo:'d',y2:'d',y10:'d',real:'d',deuda:'d',cc:'u',pmi:'u',pmim:'u',pmis:'u',desc:'d',cred:'u',def:'d',bce:'d',pot:'u',ft27:'d',fp27:'t',fi27:'t',curva:'u',brecha:'d'}};
+DIRD.d=Object.assign({},DIRD.e,{tipo:'u',y2:'u',y10:'u',real:'u',desc:'u',brecha:'u',ft27:'u'});
+const dirOf=k=>((S.ad&&S.ad[S.cm])||{})[k]||(DIRD[S.cm]||{})[k]||'n';
+const MKD={u:['▲','más es mejor'],d:['▼','menos es mejor'],t:['◎','mejor cerca del objetivo'],n:['○','sin juicio']};
+function gv(k,v){const dr=dirOf(k),r=S.rng[k]||[0,1];if(dr==='n'||!Number.isFinite(v))return null;if(dr==='t'){const w2=['ipc','sub','fi27','pib','fp27'].includes(k),T=w2?2:(r[0]+r[1])/2,W=w2?4:(r[1]-r[0])/2;return 1-Math.min(1,Math.abs(v-T)/W)}const g=r[1]>r[0]?cl((v-r[0])/(r[1]-r[0])):0;return dr==='d'?1-g:g}
+const zc=g=>g==null?null:g<.34?'#ff6b6b':g<.67?'#ffb454':'#5fd38d';
+const cmTxt=()=>S.cm==='e'||S.cm==='d'?`Zonas de fondo para ${S.cm==='e'?'la economía':'la divisa'}: en cada eje, verde = favorable, ámbar = intermedio y rojo = desfavorable, según su propio sentido (▲ más es mejor, ▼ menos es mejor, ◎ mejor cerca del objetivo, ○ sin juicio). Las cuatro franjas exteriores agrupan los ejes por tema. `:'';
+function draw(){
+ const A=ax(),N=A.length,cx=290,cy=270,R=180,an=i=>-Math.PI/2+i*2*Math.PI/N,pt=(i,r)=>[cx+r*Math.cos(an(i)),cy+r*Math.sin(an(i))];
+ const pp=g=>A.map((a,i)=>pt(i,R*Math.max(.015,g(a))).map(q=>q.toFixed(1)));
+ let h='';const cm=S.cm==='e'||S.cm==='d'?S.cm:'v';
+ const vx=(i,f)=>{const q=pt(i,R*f);return q[0].toFixed(1)+','+q[1].toFixed(1)},md=(i,j,f)=>{const a=pt(i,R*f),b=pt(j,R*f);return ((a[0]+b[0])/2).toFixed(1)+','+((a[1]+b[1])/2).toFixed(1)};
+ if(cm!=='v')A.forEach((a,i)=>{const pi=(i+N-1)%N,ni=(i+1)%N,r=S.rng[a.k];for(let j=0;j<10;j++){const f0=j/10,f1=(j+1)/10,g=gv(a.k,r[0]+(j+.5)/10*(r[1]-r[0])),c=zc(g);if(!c)continue;h+=`<polygon points="${md(pi,i,f1)} ${vx(i,f1)} ${md(i,ni,f1)} ${md(i,ni,f0)} ${vx(i,f0)} ${md(pi,i,f0)}" fill="${c}" fill-opacity="${g<.34||g>=.67?.42:.34}"/>`}});
+ for(let g=1;g<=5;g++)h+=`<polygon points="${A.map((_,i)=>pt(i,R*g/5).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--grid)" stroke-width="${g===5?1.2:.7}"/>`;
+ let st=0;while(st<N){let en=st;while(en+1<N&&GRP[A[en+1].k]===GRP[A[st].k])en++;const gc=(GN[GRP[A[st].k]]||['','#7d909c'])[1],a0=an(st)-Math.PI/N+.03,a1=an(en)+Math.PI/N-.03,pts=[];for(let t=0;t<=12;t++){const aa=a0+(a1-a0)*t/12;pts.push((cx+(R+7)*Math.cos(aa)).toFixed(1)+','+(cy+(R+7)*Math.sin(aa)).toFixed(1))}h+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${gc}" stroke-width="4" stroke-linecap="round"/>`;st=en+1}
+ A.forEach((a,i)=>{
+  const[x,y]=pt(i,R),[lx,ly]=pt(i,R+18),c=Math.cos(an(i)),s=Math.sin(an(i)),gc=(GN[GRP[a.k]]||['','var(--tx)'])[1];
+  h+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-width=".7"/>`;
+  h+=`<text class="al" data-ax="${a.k}" x="${lx.toFixed(1)}" y="${(ly+4+s*6).toFixed(1)}" text-anchor="${c>.3?'start':c<-.3?'end':'middle'}" fill="${gc}" font-size="12.5" font-weight="600" style="cursor:${cm==='v'?'default':'pointer'}"><title>${a.n}: ${GN[GRP[a.k]]?GN[GRP[a.k]][0]:''}${cm==='v'?'':' · '+MKD[dirOf(a.k)][1]+' (pulsa para cambiar)'}</title>${cm==='v'?'':MKD[dirOf(a.k)][0]+' '}${a.n}</text>`;
+ });
+ const v=vis();
+ if(!v.length)h+=`<text x="${cx}" y="${cy}" text-anchor="middle" fill="var(--mut)" font-size="13">Activa una economía arriba</text>`;
+ if(S.avg)h+=`<polygon points="${pp(gm).map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--tx)" stroke-opacity=".7" stroke-width="1.3" stroke-dasharray="2 4"/>`;
+ v.forEach(([id,n,col])=>{
+  if(S.ghost&&S.snap&&S.snap.d[id])h+=`<polygon points="${pp(a=>sc(id,a,1)).map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-opacity=".65" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+  const ps=pp(a=>sc(id,a)),dc=i=>cm==='v'?col:(zc(gv(A[i].k,val(id,A[i])))||col);
+  h+=`<polygon points="${ps.map(p=>p.join(',')).join(' ')}" fill="${col}" fill-opacity="${cm==='v'?.14:.06}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  ps.forEach((p,i)=>{h+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.4" fill="${dc(i)}" stroke="${col}" stroke-width="1.6" pointer-events="none"/><circle class="pt" data-id="${id}" data-k="${A[i].k}" tabindex="0" role="button" aria-label="Ver detalle de ${n}: ${A[i].n}" cx="${p[0]}" cy="${p[1]}" r="11" fill="transparent"><title>${n} · ${A[i].n}: ${f(val(id,A[i]))} ${A[i].u} (${Math.round(sc(id,A[i])*100)} % de la escala) · clic: detalle</title></circle>`});
+ });
+ $('#radar').innerHTML=h;
+ $('#zlg').innerHTML=Object.values(GN).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+(cm==='v'?'':'<span class="mut">|</span><span><i style="background:#5fd38d"></i>Favorable</span><span><i style="background:#ffb454"></i>Intermedio</span><span><i style="background:#ff6b6b"></i>Desfavorable</span>')+(cm==='v'?'':'<span class="mut">Pulsa el nombre de un eje para cambiar su sentido.</span>');
+}
+
+function cards(){
+ const v=vis(),A=ax(),hn=HZ[S.hz].n,R=scores();
+ $('#cards').innerHTML=v.length?v.map(([id,n,col])=>{
+  const d=S.d[id],g=d.tipo-d.sub-d.rstar,k=S.hz+id,w=S.v[k]||{},r=A.map(a=>[a.n,sc(id,a)]).sort((x,y)=>y[1]-x[1]);
+  const hi=r.filter(x=>x[1]>=.7).map(x=>x[0]).join(', ')||'ninguno',lo=r.filter(x=>x[1]<=.3).reverse().map(x=>x[0]).join(', ')||'ninguno';
+  return `<div class="card" style="border-left-color:${col}"><b style="color:${col}">${n}</b><span class="mut">${g>.5?'política restrictiva':g<-.5?'política acomodaticia':'política neutral'}</span><dl>
+  <div><dt>Puntuación macro</dt><dd>${f(R[id].m)} / 10 · #${R[id].r}</dd></div>
+  <div><dt>Puntuación política</dt><dd>${f(R[id].p)} / 5 · ${R[id].pl}</dd></div>
+  <div><dt>Tipo real (tipo − subyacente)</dt><dd>${sg(d.tipo-d.sub)} pp</dd></div>
+  <div><dt>Brecha frente a r*</dt><dd>${sg(g)} pp</dd></div>
+  <div><dt>Curva 10a − 2a</dt><dd>${sg(d.y10-d.y2)} pp</dd></div>
+  <div><dt>Real 10a</dt><dd>${sg(d.y10-d.ipc)} pp</dd></div>
+  <div><dt>Descontado 12m</dt><dd>${sg(d.desc)} pb</dd></div>
+  <div><dt>Banco central</dt><dd>${esc(P(id).bc)} · ${esc(P(id).next)}</dd></div>
+  <div><dt>Decisión esperada</dt><dd>${esc(P(id).exp)}</dd></div>
+  <div><dt>Previsión 2027</dt><dd>PIB ${f(d.fp27)} · IPC ${f(d.fi27)} · tipo ${f(d.ft27)}</dd></div>
+  <div><dt>Por encima del 70 %</dt><dd>${hi}</dd></div>
+  <div><dt>Por debajo del 30 %</dt><dd>${lo}</dd></div></dl>
+  <div class="bias"><select data-b="${k}" aria-label="Sesgo ${n}, plazo ${hn}">${['','Alcista','Neutral','Bajista'].map(o=>`<option value="${o}"${w.b===o?' selected':''}>${o||'Sin sesgo'}</option>`).join('')}</select>
+  <input type="text" data-t="${k}" value="${esc(w.t||'')}" placeholder="Tesis a plazo ${hn.toLowerCase()}" aria-label="Tesis ${n}, plazo ${hn}"></div></div>`}).join('')
+ :'<p class="hint">Sin economías activas.</p>';
+}
+
+const chips=()=>{const R=scores();$('#chips').innerHTML=SEED.map(([id,n,col])=>`<button type="button" class="chip" aria-pressed="${S.on.includes(id)}" data-id="${id}" style="--c:${col}"><i></i>${n}<span class="sc">${f(R[id].m)}·${f(R[id].p)}</span></button>`).join('')+'<button type="button" data-all="1">Todas</button><button type="button" data-all="0">Ninguna</button>'};
+function ctl(){
+ $('#hz').innerHTML=Object.entries(HZ).map(([k,h])=>`<button type="button" role="tab" aria-selected="${S.hz===k}" data-hz="${k}">${h.n}</button>`).join('');
+ $('#hzt').textContent=HZ[S.hz].t;
+ $('#opt').innerHTML=`<button type="button" aria-pressed="${S.mode==='z'}" data-o="mode">Escala relativa (z)</button><button type="button" aria-pressed="${!!S.avg}" data-o="avg">Media del grupo</button><button type="button" aria-pressed="${(S.cm||'v')==='v'}" data-cm="v">Sin zonas</button><button type="button" aria-pressed="${S.cm==='e'}" data-cm="e">Zonas: economía</button><button type="button" aria-pressed="${S.cm==='d'}" data-cm="d">Zonas: divisa</button><button type="button" data-o="snap">Guardar instantánea${S.snap?' ('+S.snap.t+')':''}</button><button type="button" aria-pressed="${!!S.ghost}" data-o="ghost"${S.snap?'':' disabled'}>Comparar con instantánea</button>`;
+ $('#hint').textContent=cmTxt()+(S.mode==='z'?`Escala relativa: centro = −2 σ, borde = +2 σ frente a las ${SEED.length} economías de la muestra. `:'Escala fija: centro = mínimo del rango, borde = máximo. ')+'Puntos claros = media del grupo; trazo discontinuo de color = instantánea guardada. Los anillos muestran la puntuación macro (1–10) y de política (1–5). Pulsa un punto del radar para ver su gráfico de 6 meses, la explicación y la previsión.';
+}
+function table(){
+ const on=HZ[S.hz].a;
+ let h='<thead><tr><th></th>'+L.map(a=>`<th class="${on.includes(a.k)?'on':''}">${a.n}<small>${a.u}</small></th>`).join('')+'</tr></thead><tbody>';
+ SEED.forEach(([id,n,col])=>{h+=`<tr><th style="color:${col}">${n}</th>`+L.map(a=>a.c?`<td class="calc" data-c="${id}" data-k="${a.k}">${f(val(id,a))}</td>`:`<td${est(id,a.k)}><input type="number" step="0.1" value="${S.d[id][a.k]}" data-id="${id}" data-k="${a.k}" aria-label="${n}, ${a.n}"></td>`).join('')+'</tr>'});
+ ['mín','máx'].forEach((l,j)=>{h+=`<tr class="rg"><th>Escala ${l}</th>`+L.map(a=>`<td><input type="number" step="0.5" value="${S.rng[a.k][j]}" data-r="${a.k}" data-j="${j}" aria-label="Escala ${l}, ${a.n}"></td>`).join('')+'</tr>'});
+ $('#tbl').innerHTML=h+'</tbody>';
+}
+function update(){
+ draw();cards();pol();rank();chips();rings();sig();
+ document.querySelectorAll('td.calc').forEach(td=>{td.textContent=f(val(td.dataset.c,X[td.dataset.k]))});
+ snapM();if(DET&&!$('#det').hidden)dets(false);
+ save();
+}
+function theme(){document.documentElement.dataset.theme=S.theme;$('#th').textContent=S.theme==='light'?'Tema oscuro':'Tema claro'}
+
+$('#tbl').addEventListener('input',e=>{
+ const t=e.target,v=parseFloat(t.value);if(!Number.isFinite(v))return;
+ if(t.dataset.id){S.d[t.dataset.id][t.dataset.k]=v;t.parentElement.classList.remove('est')}else if(t.dataset.r)S.rng[t.dataset.r][+t.dataset.j]=v;else return;
+ update();
+});
+$('#polt').addEventListener('input',e=>{const t=e.target,id=t.dataset.mp;if(!id)return;(S.mp[id]=S.mp[id]||{})[t.dataset.f]=t.value;save()});
+$('#cards').addEventListener('input',e=>{
+ const t=e.target,k=t.dataset.b||t.dataset.t;if(!k)return;
+ const w=S.v[k]=S.v[k]||{};if(t.dataset.b)w.b=t.value;else w.t=t.value;save();
+});
+$('#chips').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.all!==undefined)S.on=b.dataset.all==='1'?SEED.map(s=>s[0]):[];
+ else if(b.dataset.id)S.on=S.on.includes(b.dataset.id)?S.on.filter(x=>x!==b.dataset.id):[...S.on,b.dataset.id];
+ else return;
+ chips();update();
+});
+$('#hz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.hz=b.dataset.hz;ctl();table();update()});
+$('#opt').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;const o=b.dataset.o;
+ if(o==='mode')S.mode=S.mode==='z'?'r':'z';
+ else if(o==='avg')S.avg=S.avg?0:1;
+ else if(o==='ghost')S.ghost=S.ghost?0:1;
+ else if(o==='snap'){S.snap={t:new Date().toLocaleDateString('es-ES'),d:JSON.parse(JSON.stringify(S.d))};S.ghost=1}
+ ctl();update();
+});
+$('#radar').addEventListener('click',e=>{const t=e.target.closest('.al');if(!t||(S.cm!=='e'&&S.cm!=='d'))return;const m=S.cm,o=(S.ad=S.ad||{e:{},d:{}})[m]=(S.ad&&S.ad[m])||{},k=t.dataset.ax;o[k]={u:'d',d:'t',t:'n',n:'u'}[dirOf(k)];save();update()});
+$('#opt').addEventListener('click',e=>{const b=e.target.closest('button[data-cm]');if(!b)return;S.cm=b.dataset.cm;ctl();update()});
+$('#th').addEventListener('click',()=>{S.theme=S.theme==='light'?'dark':'light';theme();save()});
+const CAL=[['2026-12-08','au','RBA · decisión','Mantener 4,85 %','4,85 % (unánime); no descarta otra subida',3],['2026-12-09','nz','RBNZ · decisión','+25 pb → 3,00 %','3,00 % (+25 pb); pico previsto 3,5 %',3],['2026-12-09','ca','Banco de Canadá · decisión','+25 pb → 2,75 %','2,75 % (+25 pb)',3],['2026-12-09','us','FOMC · decisión','+25 pb → 4,00–4,25 %','4,00–4,25 % (12-0); mediana fin 2027: 4,6 %',3],['2026-12-10','us','IPC noviembre','3,7 % a/a','3,7 % · subyacente 2,9 %',3],['2026-12-10','ch','SNB · decisión','Mantener 0 %','0 % (sexta vez); inflación 2027–28: 0,9 %',3],['2026-12-15','us','IPP noviembre','','',2],['2026-12-16','us','Ventas minoristas noviembre','','',2],['2026-12-15','uk','Mercado laboral','','Paro 4,7 % (flojo)',2],['2026-12-15','cn','Actividad noviembre','Ventas +0,7 %, producción +4,9 %','',2],['2026-12-16','uk','IPC noviembre y PMI diciembre','','',3],['2026-12-17','ez','BCE · decisión','+25 pb → depósito 2,75 %','Subió 25 pb a 2,75 % (tercera del año)',3],['2026-12-17','uk','Banco de Inglaterra · decisión','+25 pb → 4,25 %','Mantuvo 4,00 % (5-4; 4 votos por subir)',3],['2026-12-18','jp','Banco de Japón · decisión','+25 pb → 1,50 %','Subió a 1,50 % (7-2)',3],['2026-12-18','jp','IPC noviembre','','Subyacente 2,6 %',2],['2026-12-18','uk','Ventas minoristas','','',1]];
+const tk=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+const dd=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);
+const addd=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+const ecoc=id=>SEED.find(s=>s[0]===id);
+function calv(){
+ agenda();cfl();
+ const t=tk(),dow=(new Date(t+'T00:00:00Z').getUTCDay()+6)%7,mon=addd(t,-dow+7*S.wk),days=[0,1,2,3,4].map(i=>addd(mon,i)),dn=['lun','mar','mié','jue','vie'];
+ const nx=S.cal.filter(c=>c.d>=t&&c.p===3).sort((a,b)=>a.d<b.d?-1:1)[0];$('#wkt').textContent='· semana del '+mon.slice(8)+'/'+mon.slice(5,7)+(nx?' · próximo evento clave: '+nx.n+' ('+(dd(nx.d,t)===0?'hoy':'en '+dd(nx.d,t)+' d')+')':'');
+ $('#wkg').innerHTML=days.map((d,i)=>{const ev=S.cal.filter(c=>c.d===d&&evVis(c)).sort((a,b)=>(a.h||'99')<(b.h||'99')?-1:(a.h||'99')>(b.h||'99')?1:b.p-a.p);
+  return `<div class="dy${d===t?' now':d<t?' past':''}"><div class="dh">${dn[i]} ${d.slice(8)}${d===t?' · hoy':''}</div>${ev.map(c=>{const e=ecoc(c.e),col=e?e[2]:'var(--grid)';return `<div class="ev${c.i===EVID?' sel':''}" data-ev="${c.i}" tabindex="0" role="button" style="border-left-color:${col}">${c.h?'<span class="mut">'+c.h+'</span> ':''}<b style="color:${e?col:'var(--mut)'}">${e?e[1]:'Global'}</b> ${esc(c.n)} <span class="dots">${'●'.repeat(c.p)}</span>${c.r?`<small class="ok">✓ ${esc(c.r)}${surp(c)}</small>`:c.x?`<small>esp. ${esc(c.x)}</small>`:''}</div>`}).join('')||'<small class="mut">–</small>'}</div>`}).join('');
+ const rel=d=>{const n=dd(d,t);return n===0?'hoy':n===1?'mañana':n>1?'en '+n+' d':'hace '+(-n)+' d'};
+ const rows=[...S.cal].filter(r=>dd(r.d,t)>=-14&&evVis(r)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||'')<(b.h||'')?-1:(a.h||'')>(b.h||'')?1:a.i-b.i);
+ $('#clt').innerHTML='<thead><tr><th class="l">Fecha</th><th class="l">Eco.</th><th>Imp.</th><th class="l">Evento</th><th class="l">Anterior</th><th class="l">Previsión</th><th class="l">Actual</th><th></th></tr></thead><tbody>'+rows.map(r=>{const e=ecoc(r.e);return `<tr class="${r.d===t?'now':r.d<t?'past':''}"><td class="l">${r.d.slice(5)} ${r.h||''} <span class="mut">${rel(r.d)}</span></td><td class="l" style="color:${e?e[2]:'var(--mut)'}">${e?e[1]:'Global'}</td><td><button class="pb" type="button" data-p="${r.i}" aria-label="Cambiar impacto de ${esc(r.n)}">${'●'.repeat(r.p)}</button></td><td class="l"><button class="lk" type="button" data-ev="${r.i}">${esc(r.n)}</button></td><td class="l">${esc(r.a||'')}</td><td class="l">${esc(r.x)}</td><td class="l"><input type="text" class="tx" value="${esc(r.r)}" data-c="${r.i}" aria-label="Resultado: ${esc(r.n)}"></td><td><button class="pb" type="button" data-del="${r.i}" aria-label="Eliminar ${esc(r.n)}">×</button></td></tr>`}).join('')+'</tbody>';
+}
+const HM=[['Actividad',[['pib',1],['pmim',1],['pmis',1],['pmi',1],['emp',1],['paro',-1]]],['Precios',[['ipc',0],['sub',0],['ipp',-1]]],['Tipos y política',[['tipo',9],['y2',9],['y10',9],['curva',9],['real',9],['desc',9],['brecha',9],['ft27',9]]],['Balance',[['deuda',-1],['def',-1],['cc',1],['cred',9],['pot',1]]]];
+const HL={pmi:'PMI compuesto'};
+const fm=(k,x)=>!Number.isFinite(x)?'–':['tipo','y2','y10','ft27'].includes(k)?x.toFixed(2).replace('.',','):['deuda','bce'].includes(k)?String(Math.round(x)):f(x);
+const hc=(t,dr)=>{const al=(.1+.5*Math.min(1,Math.abs(t))).toFixed(2);return dr===9?(t>=0?`rgba(242,193,78,${al})`:`rgba(93,169,255,${al})`):(t>=0?`rgba(95,211,141,${al})`:`rgba(255,107,107,${al})`)};
+function tone(id,k,dr){
+ const a=X[k],x=val(id,a);let t;
+ if(S.hmz){
+  const g=dr===0?q=>-Math.abs(val(q,a)-2):q=>val(q,a),xs=SEED.map(r=>g(r[0])).filter(Number.isFinite),m=av(xs),sd=Math.sqrt(av(xs.map(y=>(y-m)**2)))||1;
+  t=Math.max(-2,Math.min(2,(g(id)-m)/sd))/2;
+ }else t=dr===0?1-2*Math.min(1,Math.abs(x-2)/4):2*rsc(a,x)-1;
+ return dr===-1?-t:t;
+}
+function heat(){
+ const R=scores(),key=S.hs||'m',ks=HM.flatMap(g=>g[1]);
+ const sf0=key==='m'?id=>R[id].m:key==='p'?id=>R[id].p:id=>val(id,X[key]),sf=id=>{const x=sf0(id);return Number.isFinite(x)?x:-1e9};
+ const ids=SEED.map(r=>r[0]).sort((a,b)=>(sf(b)-sf(a))*S.hd),ar=k=>key===k?(S.hd===1?' ▼':' ▲'):'';
+ let h='<thead><tr><th></th>'+HM.map(g=>`<th class="gh" colspan="${g[1].length}">${g[0]}</th>`).join('')+'<th class="gh" colspan="2">Puntuación</th></tr><tr><th></th>'
+  +ks.map(([k])=>`<th><button class="sb" type="button" data-k="${k}">${HL[k]||X[k].n}${ar(k)}</button><small>${X[k].u}</small></th>`).join('')
+  +`<th><button class="sb" type="button" data-k="m">Macro${ar('m')}</button><small>1–10</small></th><th><button class="sb" type="button" data-k="p">Política${ar('p')}</button><small>1–5</small></th></tr></thead><tbody>`;
+ h+=ids.map(id=>{const[,n,col]=ecoc(id),r=R[id];return `<tr><th style="color:${col}">${n}</th>`+ks.map(([k,dr])=>`${hcell(id,k,dr)}`).join('')+`<td style="background:${hc((r.m-5.5)/4.5,-1*-1)}">${f(r.m)}</td><td style="background:${hc((r.p-3)/2,9)}">${f(r.p)}</td></tr>`}).join('');
+ h+='<tr class="avg"><th>Media</th>'+ks.map(([k])=>`<td>${fm(k,av(SEED.map(r=>val(r[0],X[k])).filter(Number.isFinite)))}</td>`).join('')+`<td>${f(av(ids.map(i=>R[i].m)))}</td><td>${f(av(ids.map(i=>R[i].p)))}</td></tr></tbody>`;
+ $('#hmt').innerHTML=h;
+ $('#hmd').disabled=!S.snap;$('#hmd').setAttribute('aria-pressed',String(!!(S.hmd&&S.snap)));$('#hmz').setAttribute('aria-pressed',String(!!S.hmz));$('#hmz').textContent=S.hmz?'Escala relativa (z)':'Rango fijo';
+}
+function hcell(id,k,dr){
+ const a=X[k],cur=val(id,a);
+ if(!(S.hmd&&S.snap))return `<td style="background:${hc(tone(id,k,dr),dr)}">${fm(k,cur)}</td>`;
+ const sd=S.snap.d[id],old=a.c?a.c(sd):sd&&sd[k];
+ if(!Number.isFinite(old))return '<td>–</td>';
+ const dl=cur-old,sc=(a.max-a.min)/10,z=Math.abs(dl)<.005;
+ let t=dr===0?(Math.abs(old-2)-Math.abs(cur-2))/sc:dl/sc;t=Math.max(-1,Math.min(1,t));if(dr===-1)t=-t;
+ return `<td style="background:${z?'transparent':hc(t,dr)}">${z?'·':(dl>0?'+':'−')+Math.abs(dl).toFixed(Math.abs(dl)<1?2:1).replace('.',',')}</td>`;
+}
+function sig(){
+ const lst=fn=>SEED.filter(r=>fn(S.d[r[0]])).map(r=>`<span style="color:${r[2]}">${r[1]}</span>`).join(', ')||'<span class="mut">ninguna</span>';
+ $('#sig').innerHTML=[['Curva 10a−2a invertida',d=>d.y10-d.y2<0],['Tipo real negativo (tipo − subyacente)',d=>d.tipo-d.sub<0],['IPC igual o superior al 3 %',d=>d.ipc>=3],['PMI por debajo de 50',d=>d.pmi<50],['Descuentan subidas (+40 pb o más a 12m)',d=>d.desc>=40],['Política restrictiva (brecha > +0,5 pp)',d=>d.tipo-d.sub-d.rstar>.5],['Rendimiento real a 10a negativo',d=>d.y10-d.ipc<0]].map(([t,fn])=>`<div class="sg"><b>${t}</b><span>${lst(fn)}</span></div>`).join('');
+}
+const age=()=>{const n=dd(tk(),DV);$('#age').textContent=n>0?' Datos con '+n+(n===1?' día':' días')+' de antigüedad'+(n>=3?': revísalos antes de usarlos.':'.'):''};
+$('#hmd').addEventListener('click',()=>{S.hmd=S.hmd?0:1;heat();save()});
+$('#bk').addEventListener('click',()=>{$('#io').value=JSON.stringify(S);$('#iom').textContent='Copia completa generada: guárdala en un lugar seguro.'});
+$('#rb').addEventListener('click',()=>{try{const j=JSON.parse($('#io').value);if(!j||typeof j!=='object'||!j.d||!Array.isArray(j.cal))throw 0;localStorage.setItem(KEY,JSON.stringify(j));location.reload()}catch(e){$('#iom').textContent='La copia no es válida: pega el texto completo generado con «Copia completa».'}});
+function vw(){
+ ['r','c','h','x'].forEach(k=>{$('#v-'+k).hidden=S.view!==k});
+ document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===S.view)));
+ agenda();if(S.view==='c')calv();if(S.view==='h')heat();if(S.view==='x')cruz();
+}
+$('#vw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v;vw();save()});
+$('#v-c').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.w!==undefined){S.wk=b.dataset.w==='0'?0:S.wk+ +b.dataset.w;calv();save();return}
+ if(b.dataset.p!==undefined){const r=S.cal.find(c=>c.i===+b.dataset.p);if(r){r.p=r.p%3+1;calv();save()}return}
+ if(b.dataset.del!==undefined){S.cal=S.cal.filter(c=>c.i!==+b.dataset.del);calv();save()}
+});
+$('#clt').addEventListener('input',e=>{const t=e.target;if(t.dataset.c==null)return;const r=S.cal.find(c=>c.i===+t.dataset.c);if(r){r.r=t.value;save()}});
+$('#clt').addEventListener('change',()=>calv());
+$('#ca').addEventListener('click',()=>{const d=$('#cd').value,n=$('#cn').value.trim();if(!d||!n)return;S.cal.push({i:S.nid++,d,e:$('#ce').value,n,x:$('#cx').value.trim(),r:'',p:+$('#ci').value,u:1});$('#cn').value='';$('#cx').value='';save();calv()});
+$('#hmz').addEventListener('click',()=>{S.hmz=S.hmz?0:1;heat();save()});
+$('#hmt').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;if((S.hs||'m')===k)S.hd=-S.hd;else{S.hs=k;S.hd=1}heat();save()});
+$('#ce').innerHTML=SEED.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')+'<option value="gl">Global</option>';
+$('#cd').value=tk();
+function agenda(){
+ const t=tk(),ev=S.cal.filter(c=>c.d>=t).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.p-a.p).slice(0,4),age=dd(t,DV);
+ $('#ag').innerHTML='<b>Próximos</b>'+(ev.map(c=>{const e=ecoc(c.e),n=dd(c.d,t);return `<span><i style="background:${e?e[2]:'var(--mut)'}"></i>${n===0?'hoy':n===1?'mañana':'en '+n+' d'} · ${e?e[1]:'Global'} ${esc(c.n)}</span>`}).join('')||'<span class="mut">sin eventos</span>')
+  +`<span class="${age>2?'stale':'mut'}">Datos del ${DV.slice(8)}/${DV.slice(5,7)} (hace ${age} d${age>2?': actualiza':''})</span><button id="cp" type="button">Copiar resumen</button><span id="cpm" class="mut"></span>`;
+}
+function resumen(){
+ const R=scores(),t=tk(),nm=id=>ecoc(id)[1],ids=SEED.map(r=>r[0]).sort((a,b)=>R[b].m-R[a].m);
+ const ev=S.cal.filter(c=>c.d>=t).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(0,6);
+ const bs=Object.entries(S.v).filter(([k,w])=>w&&w.b&&HZ[k[0]]&&ecoc(k.slice(1))).map(([k,w])=>`${nm(k.slice(1))} (${HZ[k[0]].n.toLowerCase()}): ${w.b}${w.t?' — '+w.t:''}`);
+ return [`Radar macro · ${t} (datos del ${DV})`,'','Ranking macro (1–10) · política (1–5):',...ids.map((id,i)=>`${i+1}. ${nm(id)} ${f(R[id].m)} · ${f(R[id].p)} ${R[id].pl}`),'','Próximos eventos:',...ev.map(c=>`${c.d.slice(5)} ${ecoc(c.e)?nm(c.e):'Global'} ${c.n}${c.x?' (esp. '+c.x+')':''}`),...(bs.length?['','Sesgos:',...bs]:[])].join('\n');
+}
+$('#ag').addEventListener('click',e=>{
+ if(!e.target.closest('#cp'))return;
+ const x=resumen(),a=$('#sm');a.value=x;a.hidden=false;a.select();
+ const ok=()=>{const m=$('#cpm');if(m)m.textContent='Copiado'},ko=()=>{const m=$('#cpm');if(m)m.textContent='Selecciona y copia'};
+ try{navigator.clipboard.writeText(x).then(ok,ko)}catch(err){ko()}
+});
+const MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],MKT=['tipo','y2','y10','desc','ft27','curva','real','brecha'],STRK=['deuda','cc','def','bce','pot','rstar','cred'],LMM={us:1,ez:1,es:2,uk:2,jp:2,cn:1,ca:1,au:2,ch:1,nz:3},LMO={'ez.paro':2,'au.paro':1,'uk.ipc':1,'jp.sub':1};
+const HS=(()=>{try{return Object.assign({mh:{},ms:{},fu:{}},JSON.parse(localStorage.getItem('radar-macro-hist-v1')||'{}'))}catch(e){return{mh:{},ms:{},fu:{}}}})();
+HS.fq=HS.fq||{};
+const hsave=()=>{try{localStorage.setItem('radar-macro-hist-v1',JSON.stringify(HS))}catch(e){}};
+const addm=(m,n)=>{const t=+m.slice(0,4)*12+(+m.slice(5,7)-1)+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
+const lmk=(id,k)=>addm(tk().slice(0,7),-(LMO[id+'.'+k]!=null?LMO[id+'.'+k]:MKT.includes(k)?0:LMM[id]));
+// histórico sembrado: solo lo que se deduce de decisiones de bancos centrales y lecturas publicadas
+const SH={'us.tipo':{'2026-07':3.625,'2026-08':3.625,'2026-09':3.875,'2026-10':3.875,'2026-11':3.875},'au.tipo':{'2026-07':4.35,'2026-08':4.35,'2026-09':4.6,'2026-10':4.6,'2026-11':4.85},'jp.tipo':{'2026-07':1,'2026-08':1,'2026-09':1.25,'2026-10':1.25,'2026-11':1.25},'ch.tipo':{'2026-07':0,'2026-08':0,'2026-09':0,'2026-10':0,'2026-11':0},'ca.tipo':{'2026-07':2.25,'2026-08':2.25,'2026-09':2.25,'2026-10':2.5,'2026-11':2.5},'uk.tipo':{'2026-07':3.75,'2026-08':3.75,'2026-09':3.75,'2026-10':3.75,'2026-11':4},'cn.tipo':{'2026-07':3,'2026-08':3,'2026-09':3,'2026-10':3,'2026-11':3},
+'ez.tipo':{'2026-07':2.25,'2026-08':2.25,'2026-09':2.5,'2026-10':2.5,'2026-11':2.5},'es.tipo':{'2026-07':2.25,'2026-08':2.25,'2026-09':2.5,'2026-10':2.5,'2026-11':2.5},'nz.tipo':{'2026-07':2.5,'2026-08':2.5,'2026-09':2.75,'2026-10':2.75,'2026-11':2.75},
+'ez.y10':{'2026-07':3.21,'2026-08':3.37,'2026-09':3.64,'2026-10':3.4,'2026-11':3.34},
+'es.paro':{'2026-05':10.2,'2026-06':10.2,'2026-07':10.2,'2026-08':10.2,'2026-09':10.3},'cn.paro':{'2026-06':5.0,'2026-07':5.2,'2026-08':5.3,'2026-09':5.2,'2026-10':5.1},'ch.paro':{'2026-10':3.0},'nz.paro':{'2026-06':5.6},
+'es.y10':{'2026-11':3.89},'ca.y10':{'2026-11':3.72},'au.y10':{'2026-11':4.99},'ch.y10':{'2026-11':0.58},'nz.y10':{'2026-11':4.78},
+'us.y10':{'2026-07':4.6,'2026-08':4.68,'2026-09':4.99,'2026-10':5.13,'2026-11':4.97},'us.y2':{'2026-07':4.22,'2026-08':4.22,'2026-09':4.65,'2026-10':4.74,'2026-11':4.68},'us.curva':{'2026-07':0.38,'2026-08':0.46,'2026-09':0.34,'2026-10':0.39,'2026-11':0.29},
+'uk.y10':{'2026-07':4.93,'2026-08':4.99,'2026-09':5.24,'2026-10':5.34},'uk.y2':{'2026-09':4.9,'2026-10':4.87},'jp.y10':{'2026-07':2.79,'2026-08':2.94,'2026-09':3.05,'2026-10':2.76},
+'jp.paro':{'2026-06':2.5,'2026-07':2.4,'2026-08':2.5},'uk.paro':{'2026-05':4.9,'2026-06':4.9,'2026-07':4.9,'2026-08':4.7,'2026-09':4.6},'ca.paro':{'2026-06':6.5,'2026-07':6.4,'2026-08':6.4,'2026-09':6.5,'2026-10':6.7},'au.paro':{'2026-05':4.4,'2026-06':4.4,'2026-07':4.5,'2026-08':4.7,'2026-09':4.7,'2026-10':4.9},
+'us.ipc':{'2026-06':3.5,'2026-07':3.4,'2026-08':3.4,'2026-09':3.7},'us.sub':{'2026-06':2.6,'2026-07':2.5,'2026-08':2.4,'2026-09':2.6},'us.paro':{'2026-06':4.2,'2026-07':4.1,'2026-08':4.1,'2026-09':4.2,'2026-10':4.1},'us.ipp':{'2026-06':5.6,'2026-07':4.9,'2026-08':5.5,'2026-09':6.3,'2026-10':6.3},
+'ez.ipc':{'2026-06':2.8,'2026-07':2.9,'2026-08':3.2,'2026-09':3.8,'2026-10':4},'ez.paro':{'2026-07':6.4,'2026-08':6.4},
+'uk.ipc':{'2026-06':2.6,'2026-07':2.9,'2026-08':3.1,'2026-09':3.5,'2026-10':3.6},'uk.sub':{'2026-06':2.6,'2026-07':2.6,'2026-08':2.6,'2026-09':2.8},
+'jp.ipc':{'2026-05':1.5,'2026-06':1.6,'2026-07':1.9,'2026-08':1.9,'2026-09':2.1},'jp.sub':{'2026-05':1.4,'2026-06':1.6,'2026-07':1.8,'2026-08':1.7,'2026-09':2.1,'2026-10':2.2},
+'cn.ipc':{'2026-06':1,'2026-07':0.5,'2026-08':0.8,'2026-09':0.9,'2026-10':0.7},'cn.sub':{'2026-07':0.9,'2026-08':1,'2026-09':1,'2026-10':0.8},'cn.ipp':{'2026-06':4.1,'2026-07':3.5,'2026-08':3.8,'2026-09':5,'2026-10':5.7},
+'ca.ipc':{'2026-06':2.8,'2026-07':3,'2026-08':3,'2026-09':3.1,'2026-10':3.1},'ca.sub':{'2026-06':1.85,'2026-08':1.95,'2026-09':1.85},
+'au.ipc':{'2026-05':4,'2026-06':3.8,'2026-07':3.5,'2026-08':4,'2026-09':4.3},'au.sub':{'2026-05':3.6,'2026-06':3.6,'2026-07':3.6,'2026-08':3.5,'2026-09':3.6},
+'ch.ipc':{'2026-06':0.5,'2026-07':0.4,'2026-08':0.8,'2026-09':1,'2026-10':1.5},'ch.sub':{'2026-06':0.3,'2026-07':0.3,'2026-08':0.4,'2026-09':0.5,'2026-10':0.6}};
+const FK={ipc:['fi27','IPC 2027'],pib:['fp27','PIB 2027'],tipo:['ft27','Tipo a fin de 2027']};
+let DET=null;
+const fm2=v=>!Number.isFinite(v)?'–':Math.abs(v)>=100?String(Math.round(v)):String(Math.round(v*100)/100);
+function snapM(){SEED.forEach(([id])=>L.forEach(a=>{const m=lmk(id,a.k),v=val(id,a);if(Number.isFinite(v)){const o=HS.ms[m]=HS.ms[m]||{};(o[id]=o[id]||{})[a.k]=v}}));hsave()}
+function dSeries(id,k){
+ if(k==='pib'){const key=id+'.pib',lq=lastQ();return Array.from({length:6},(_,j)=>{const m=addm(lq,-3*(5-j));let v=(HS.mh[key]||{})[m];if(v==null)v=(SHQ[key]||{})[m];return{m,v:Number.isFinite(v)?v:null}})}
+ const a=X[k],lm=lmk(id,k),key=id+'.'+k;
+ return Array.from({length:6},(_,j)=>{const m=addm(lm,j-5);let v;
+  if(j===5)v=val(id,a);else{v=(HS.mh[key]||{})[m];if(v==null)v=(SH[key]||{})[m];if(v==null&&HS.ms[m]&&HS.ms[m][id])v=HS.ms[m][id][k]}
+  return{m,v:Number.isFinite(v)?v:null}});
+}
+function dFc(id,k){
+ const u=HS.fu[id+'.'+k];if(u&&Number.isFinite(u.v))return{v:u.v,lab:'Previsión',own:1};
+ const f0=FK[k];if(!f0)return null;
+ return{v:S.d[id][f0[0]],lab:f0[1],est:ecoc(id)[4].includes(f0[0])};
+}
+function dBars(items,col,nz){
+ const W=520,H=250,l=36,r=10,t=22,b=40,vs=items.map(i=>i.v).filter(v=>v!=null);
+ if(!vs.length)return '<text x="260" y="125" text-anchor="middle" fill="var(--mut)">Sin datos todavía</text>';
+ let lo=nz?Math.min(...vs):Math.min(0,...vs),hi=nz?Math.max(...vs):Math.max(0,...vs);if(hi===lo)hi=lo+1;const pd=(hi-lo)*.14;hi+=pd;if(lo<0||nz)lo-=pd;
+ const y=v=>t+(hi-v)/(hi-lo)*(H-t-b),bw=(W-l-r)/items.length,y0=y(nz?lo:0);
+ let h='';
+ for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,yy=y(v);h+=`<line x1="${l}" x2="${W-r}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="var(--line)"/><text x="${l-5}" y="${(yy+3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--mut)">${fm2(v)}</text>`}
+ h+=`<line x1="${l}" x2="${W-r}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--grid)"/>`;
+ items.forEach((it,i)=>{const x=l+i*bw+bw*.17,w=bw*.66,c=it.col||col;
+  if(it.v==null)h+=`<text x="${(x+w/2).toFixed(1)}" y="${(y0-5).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--mut)">–</text>`;
+  else{const yy=y(it.v),top=Math.min(yy,y0),hh=Math.max(1.5,Math.abs(yy-y0));
+   h+=`<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="${c}" fill-opacity="${it.fc?.3:it.dim?.5:.9}"${it.fc?` stroke="${c}" stroke-dasharray="4 3"`:''}/><text x="${(x+w/2).toFixed(1)}" y="${(it.v>=0?top-4:top+hh+11).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="var(--tx)">${fm2(it.v)}</text>`}
+  h+=`<text x="${(x+w/2).toFixed(1)}" y="${H-b+14}" text-anchor="middle" font-size="10" fill="${it.hl?'var(--acc)':'var(--mut)'}">${it.lab}</text>`+(it.sub?`<text x="${(x+w/2).toFixed(1)}" y="${H-b+26}" text-anchor="middle" font-size="8.5" fill="var(--mut)">${it.sub}</text>`:'')});
+ return h;
+}
+function dets(full){
+ if(!DET)return;
+ const{id,k,mode}=DET,[,n,col]=ecoc(id),a=X[k],u=(k==='pib'?'% t/t':a.u)||'',du=/%/.test(u)?'pp':u,ser=dSeries(id,k),fc=dFc(id,k),fq=dFq(id,k),live=val(id,a),F=fm2,mn=k==='pib'?(m=>'T'+Math.ceil(+m.slice(5,7)/3)+' '+m.slice(2,4)):(m=>MN[+m.slice(5,7)-1]);
+ $('#det').hidden=false;
+ $('#dt2').innerHTML=`<span style="color:${col}">${n}</span> · ${a.n} <span class="mut">${esc(u)}</span>`;
+ document.querySelectorAll('#dmd button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dm===mode)));
+ let items;
+ if(mode==='s'){items=ser.map(q=>({lab:mn(q.m),sub:k==='pib'?'':q.m.slice(2,4),v:q.v,hl:q===ser[5]}));if(fq)fq.v.forEach((x,i)=>items.push({lab:'T'+(i+1)+' 27',sub:'prev.',v:x,fc:1}));else if(fc&&k!=='pib')items.push({lab:'Prev.',sub:fc.lab.replace('Tipo a fin de ','Fin ').slice(0,14),v:fc.v,fc:1})}
+ else items=SEED.map(r=>({lab:r[1].slice(0,6),v:val(r[0],a),col:r[2],hl:r[0]===id,dim:r[0]!==id})).sort((x,y)=>(Number.isFinite(y.v)?y.v:-1e9)-(Number.isFinite(x.v)?x.v:-1e9));
+ $('#dch').innerHTML=dBars(items,col);
+ const vs=ser.filter(q=>q.v!=null);let t='';
+ if(STRK.includes(k))t=`Indicador estructural, de publicación anual: no hay serie mensual. ${n} está en ${F(live)} ${u}; el gráfico lo compara con el resto del grupo.`;
+ else if(vs.length>=2){const f0=vs[0],l0=vs[vs.length-1],d=l0.v-f0.v,tr=Math.abs(d)<.03*(a.max-a.min)?'estable':d>0?'al alza':'a la baja';t=`${a.n} de ${n}: de ${F(f0.v)} en ${mn(f0.m)} a ${F(l0.v)} en ${mn(l0.m)} (${d>0?'+':d<0?'−':''}${F(Math.abs(d))} ${du}), con tendencia ${tr}.`}
+ else t=k==='pib'?`Aún no hay variaciones trimestrales cargadas para ${n}: escríbelas abajo.`:`Solo hay ${vs.length} lectura (${F(live)} ${u}): faltan los meses anteriores. Escríbelos abajo; la página también guarda el valor de cada mes mientras la uses.`;
+ const xs=SEED.map(r=>val(r[0],a)).filter(Number.isFinite);
+ t+=` Frente al grupo: puesto ${xs.filter(x=>x>live).length+1} de ${xs.length} por valor más alto (media ${F(av(xs))}).`;
+ if(['tipo','desc','brecha','ft27'].includes(k)){const p=P(id);t+=` ${p.exp}. ${p.nota}`}
+ if(k==='pib')t+=` Dato interanual actual: ${F(live)} %.`;
+ if(fq&&mode==='s'){const lastq=vs.length?vs[vs.length-1].v:null,seq=[{l:k==='pib'?'último trimestre':'hoy',v:k==='pib'?lastq:live},...fq.v.map((x,i)=>({l:'T'+(i+1)+' 27',v:x}))].filter(z=>z.v!=null);
+  if(seq.length>=2){let b=1,m=0;for(let i=1;i<seq.length;i++){const d=Math.abs(seq[i].v-seq[i-1].v);if(d>m){m=d;b=i}}const st=seq[b].v-seq[b-1].v,end=seq[seq.length-1];
+   t+=m<1e-9?` Previsión 2027: sin cambios previstos (${F(end.v)} hasta ${end.l}).`:` Previsión por trimestres: el mayor movimiento llega en ${seq[b].l} (${st>0?'+':'−'}${F(Math.abs(st))} ${du}), hasta ${F(end.v)} en ${end.l}.`;
+   t+=fq.own?' Son tus previsiones.':(fq.est?' Estimación a partir de Trading Economics y proyecciones de bancos centrales (puede estar desfasada).':' Fuente: Trading Economics (modelo).')}}
+ $('#dex').textContent=t;
+ let ft;
+ if(fc){const d=fc.v-live;ft=`Previsión: ${fc.lab} ${F(fc.v)} ${u} (${d>0?'+':d<0?'−':''}${F(Math.abs(d))} ${du} frente al dato actual). ${fc.own?'Es tu previsión.':fc.est?'Estimación propia, sin verificar.':'Procede de una fuente publicada.'}`;if(k==='tipo')ft+=` El mercado descuenta ${sg(S.d[id].desc)} pb a 12 meses.`}
+ else ft='No hay previsión cargada para este indicador: escribe la tuya abajo.';
+ $('#dfc').textContent=ft;
+ if(full){
+  const key=id+'.'+k,own=HS.fu[key];
+  $('#din').innerHTML=STRK.includes(k)?'':ser.slice(0,5).map(q=>`<label>${mn(q.m)} ${q.m.slice(2,4)}<input type="number" step="any" data-m="${q.m}" value="${q.v==null?'':q.v}"></label>`).join('')+[0,1,2,3].map(i=>`<label>T${i+1} 27<input type="number" step="any" data-q="${i}" value="${fq&&fq.v[i]!=null?fq.v[i]:''}"></label>`).join('')+`<label>Previsión (tuya)<input type="number" step="any" data-fc="1" value="${own&&Number.isFinite(own.v)?own.v:''}" placeholder="${fc?F(fc.v):''}"></label>`;
+ }
+}
+function openDet(id,k){DET={id,k,mode:STRK.includes(k)?'g':'s'};dets(true);$('#det').scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('#radar').addEventListener('click',e=>{const c=e.target.closest('.pt');if(c)openDet(c.dataset.id,c.dataset.k)});
+$('#radar').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('.pt');if(c){e.preventDefault();openDet(c.dataset.id,c.dataset.k)}});
+$('#det').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='dx'){$('#det').hidden=true;DET=null}else if(b.dataset.dm&&DET){DET.mode=b.dataset.dm;dets(false)}});
+$('#din').addEventListener('input',e=>{
+ if(!DET)return;const t=e.target,key=DET.id+'.'+DET.k,v=parseFloat(t.value);
+ if(t.dataset.m){const o=HS.mh[key]=HS.mh[key]||{};if(Number.isFinite(v))o[t.dataset.m]=v;else delete o[t.dataset.m]}
+ else if(t.dataset.fc){if(Number.isFinite(v))HS.fu[key]={v};else delete HS.fu[key]}
+ else if(t.dataset.q!=null){const a=[...document.querySelectorAll('#din input[data-q]')].map(i=>{const x=parseFloat(i.value);return Number.isFinite(x)?x:null});if(a.some(x=>x!=null))HS.fq[key]=a;else delete HS.fq[key]}
+ hsave();dets(false);
+});
+const CC={JP:'jp',CH:'ch',CN:'cn',US:'us',CA:'ca',AU:'au',UK:'uk',GB:'uk',DE:'ez',EU:'ez',FR:'ez',IT:'ez',ES:'es',NZ:'nz'};
+const MES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12};
+const impOf=n=>{n=n.toLowerCase();return /filadelfia|empire|adp|subsidio|peticiones|votos a favor/.test(n)?2:/decisi[oó]n|tipo de la facilidad|comunicado|rueda de prensa del (bce|banco)|\bipc\b|\bpib\b|tasa de desempleo|desempleo|empleo|n[oó]minas|informe de inflaci[oó]n|actas/.test(n)?3:/pmi|producci[oó]n industrial|\bipp\b|tankan|zew|ifo|ventas minoristas|balanza comercial|comparecencia|declaraciones|cuenta corriente|confianza|inicios de|permisos|salarios|ingresos medios|gdpnow|expectativas de inflaci[oó]n|cumbre|gasto en capital/.test(n)?2:1};
+function parseInv(txt){
+ const Ls=txt.replace(/\r/g,'').split('\n'),out=[],dayRe=/^(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo),?\s+(\d{1,2})\s+de\s+([a-zñé]+)\s+de\s+(\d{4})/i,timeRe=/^(\d{1,2}:\d{2}|\d+\s?(?:m|min|h))$/i,cRe=/^[A-Z]{2,3}$/;
+ let day=null,i=0;
+ const isEv=j=>j+2<Ls.length&&timeRe.test(Ls[j].trim())&&cRe.test(Ls[j+1].trim());
+ while(i<Ls.length){
+  const t=Ls[i].trim(),m=t.match(dayRe);
+  if(m){day=m[3]+'-'+String(MES[m[2].toLowerCase()]||0).padStart(2,'0')+'-'+m[1].padStart(2,'0');i++;continue}
+  if(day&&isEv(i)){
+   const time=t,cty=Ls[i+1].trim(),name=Ls[i+2].trim();i+=3;const vs=[];
+   while(i<Ls.length&&!dayRe.test(Ls[i].trim())&&!isEv(i)){vs.push(Ls[i]);i++}
+   out.push({day,time,cty,name,vals:vs.join('\n')});continue;
+  }
+  i++;
+ }
+ return out;
+}
+function pvals(raw,future){
+ let tk=raw.split(/\t|\n/).map(x=>x.trim());
+ while(tk.length&&tk[tk.length-1]==='')tk.pop();
+ while(tk.length>3&&tk[tk.length-2]==='')tk.splice(tk.length-2,1);
+ tk=tk.slice(0,3);
+ let a='',f='',p='';
+ if(tk.length===3)[a,f,p]=tk;else if(tk.length===2){if(future)[f,p]=tk;else[a,p]=tk}else if(tk.length===1){if(future)f=tk[0];else a=tk[0]}
+ return{a,f,p};
+}
+$('#cim').addEventListener('click',()=>{
+ const ev=parseInv($('#cit').value),min=+$('#cfi').value,o=$('#cio');
+ if(!ev.length){o.textContent='No he reconocido eventos: copia la tabla completa de Investing, con las fechas por día.';return}
+ const nowM=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date());
+ const norm=q=>q.toLowerCase().replace(/[^a-z0-9áéíóúñü]+/g,' ').trim(),days=ev.map(x=>x.day).sort(),d0=days[0],d1=days[days.length-1],keep=[];
+ let add=0,upd=0,skip=0,rem=0;
+ ev.forEach(x=>{
+  const p=impOf(x.name);if(p<min){skip++;return}
+  const rl=/^\d+\s?(m|min|h)$/i.test(x.time),h=rl?'':x.time.padStart(5,'0'),future=rl||(x.day+' '+h)>nowM,v=pvals(x.vals,future),e=CC[x.cty]||'gl';
+  keep.push(x.day+'|'+e);
+  const r=S.cal.find(q=>q.d===x.day&&norm(q.n)===norm(x.name));
+  if(r){if(v.a)r.r=v.a;if(v.f)r.x=v.f;if(v.p)r.a=v.p;if(h)r.h=h;r.m=1;upd++}
+  else{S.cal.push({i:S.nid++,d:x.day,h,e,n:x.name,x:v.f,a:v.p,r:v.a,p,m:1});add++}
+ });
+ const n0=S.cal.length;
+ S.cal=S.cal.filter(q=>q.h||q.u||q.m||q.d<d0||q.d>d1||!keep.includes(q.d+'|'+q.e));
+ rem=n0-S.cal.length;
+ save();calv();
+ o.textContent=add+' eventos nuevos, '+upd+' actualizados'+(skip?', '+skip+' omitidos por importancia':'')+(rem?', '+rem+' eventos de ejemplo sustituidos':'')+'.';
+});
+// PIB: variación trimestral (últimos 6 trimestres)
+const lastQ=()=>{let m=tk().slice(0,7);for(let i=0;i<4;i++){m=addm(m,-1);if([3,6,9,12].includes(+m.slice(5,7)))return m}};
+const SHQ={'us.pib':{'2026-06':0.6,'2026-09':1.1},'ez.pib':{'2025-09':0.3,'2025-12':0.2,'2026-03':0,'2026-06':0.7,'2026-09':0.4},'uk.pib':{'2026-06':0.5,'2026-09':0.7},'jp.pib':{'2026-06':0.4,'2026-09':-0.2},'cn.pib':{'2026-06':0.9,'2026-09':1.2},'ca.pib':{'2026-06':1,'2026-09':0.5},'au.pib':{'2026-06':0.5,'2026-09':0.3},'nz.pib':{'2026-06':0,'2026-09':0.3}};
+let EVID=null,EVS={};
+const pn=x=>{if(x==null)return NaN;const q=String(x).replace(/\s/g,''),m=q.match(/(-?\d+(?:[.,]\d+)?)[–-](-?\d+(?:[.,]\d+)?)/);if(m&&!/^-/.test(q))return (parseFloat(m[1].replace(',','.'))+parseFloat(m[2].replace(',','.')))/2;const n=q.match(/-?\d+(?:[.,]\d+)?/);return n?parseFloat(n[0].replace(',','.')):NaN};
+const surp=c=>{const a=pn(c.r),f=pn(c.x);if(!Number.isFinite(a)||!Number.isFinite(f))return '';const d=a-f;return Math.abs(d)<1e-9?' <span class="sp eq">= prev.</span>':` <span class="sp ${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${fm2(Math.abs(d))}</span>`};
+const evVis=c=>!(S.cfh||[]).includes(c.e)&&c.p>=(S.cmn||1);
+function cfl(){
+ $('#cfl').innerHTML=SEED.map(([id,n,col])=>`<button type="button" class="chip" aria-pressed="${!(S.cfh||[]).includes(id)}" data-ce="${id}" style="--c:${col}"><i></i>${n}</button>`).join('')+`<select id="cmn" aria-label="Importancia mínima"><option value="1">Toda importancia</option><option value="2">Media y alta</option><option value="3">Solo alta</option></select>`;
+ $('#cmn').value=String(S.cmn||1);
+}
+function evLink(c){
+ const n=c.n.toLowerCase();if(!SEED.some(r=>r[0]===c.e))return null;let k=null;
+ if(/votos|actas|comparecencia|declaraciones/.test(n))return null;
+ if(/ipc subyacente.*anual/.test(n))k='sub';
+ else if(/\bipc\b/.test(n)&&(/anual/.test(n)||/^ipc (noviembre|diciembre)/.test(n))&&!/mensual/.test(n))k='ipc';
+ else if(/\bipp\b.*anual/.test(n))k='ipp';
+ else if(/tasa de desempleo/.test(n))k='paro';
+ else if(/pmi manufacturero/.test(n))k='pmim';
+ else if(/pmi de servicios|pmi servicios/.test(n))k='pmis';
+ else if(/pmi compuesto/.test(n))k='pmi';
+ else if(/pib.*anual/.test(n))k='pib';
+ else if(/decisi[oó]n|facilidad de dep[oó]sito/.test(n))k='tipo';
+ return k?{id:c.e,k}:null;
+}
+function evSim(id,k,v){const R0=scores()[id],o=S.d[id][k];S.d[id][k]=v;const R1=scores()[id];S.d[id][k]=o;return{R0,R1,old:o}}
+function evWhy(id,k,old,v,fc){
+ const fOK=Number.isFinite(fc),ref=fOK?fc:old,bc=P(id).bc,up=v>ref,pre=fOK?`Frente a la previsión (${v>fc?'+':'−'}${fm2(Math.abs(v-fc))}): `:'Frente al dato del radar: ';
+ if(Math.abs(v-ref)<1e-9)return fOK?'El dato coincide con la previsión: no cambia el escenario que ya estaba descontado.':'Sin cambios: el dato coincide con el que ya tiene el radar.';
+ const cl2=Math.abs(v-2)<Math.abs(ref-2);
+ const W={
+  ipc:()=>`La inflación ${up?'sube':'baja'} y ${cl2?'se acerca al':'se aleja del'} 2 %: ${cl2?'mejora':'empeora'} la nota de inflación. ${up?`Hay más motivos para que ${bc} suba o mantenga los tipos, y el mercado suele trasladarlo al 2 años y a la divisa.`:`Da margen a ${bc} para pausar y suele aliviar el 2 años.`}`,
+  sub:()=>`La subyacente ${up?'sube':'baja'} y ${cl2?'se acerca al':'se aleja del'} 2 %: ${cl2?'mejora':'empeora'} la nota de inflación. El tipo real (tipo − subyacente) ${up?'cae':'sube'}, así que la política resulta ${up?'menos':'más'} restrictiva sin cambiar los tipos.`,
+  ipp:()=>`El IPP ${up?'sube':'baja'}: ${up?'más presión de costes que suele trasladarse a precios al consumo':'menos presión de costes en origen'}. No entra en las notas, pero anticipa el IPC.`,
+  paro:()=>up?'Más paro: enfría el ciclo y baja la nota de crecimiento; reduce las subidas de tipos que descuenta el mercado.':'Menos paro: mercado laboral más tenso; sube la nota de crecimiento y alimenta salarios e inflación.',
+  pmi:()=>up?`PMI más alto: actividad más fuerte${v>50?' y en expansión':''}; sube la nota de crecimiento y apoya a la divisa y a los rendimientos.`:`PMI más bajo: pérdida de impulso${v<50?', ya en contracción':''}; baja la nota de crecimiento y reduce las subidas descontadas.`,
+  pmim:()=>up?'PMI manufacturero más alto: la industria gana impulso y apoya a la divisa y a los rendimientos. No entra en las notas, que usan el PMI compuesto.':'PMI manufacturero más bajo: la industria pierde impulso. No entra en las notas, que usan el PMI compuesto.',
+  pmis:()=>up?'PMI de servicios más alto: la economía de servicios, la más grande, acelera. No entra en las notas, que usan el PMI compuesto.':'PMI de servicios más bajo: el consumo y los servicios se frenan. No entra en las notas, que usan el PMI compuesto.',
+  pib:()=>up?'Más crecimiento: sube la nota de crecimiento y refuerza el argumento de mantener una política restrictiva.':'Menos crecimiento: baja la nota de crecimiento y resta apoyo a más subidas.',
+  tipo:()=>up?'Tipo más alto: sube el tipo real y la brecha frente a r*, la política se vuelve más restrictiva y sube su nota; el mercado pasa a mirar cuántas subidas quedan.':'Tipo más bajo: baja el tipo real y la brecha frente a r*, la política se vuelve más laxa y baja su nota.'};
+ return pre+W[k]();
+}
+function evd(full){
+ const c=S.cal.find(q=>q.i===EVID);
+ if(!c){$('#evd').hidden=true;return}
+ const e=ecoc(c.e),col=e?e[2]:'var(--acc)',lk=evLink(c),F=fm2;
+ $('#evd').hidden=false;
+ $('#evt').innerHTML=`<span style="color:${col}">${e?e[1]:'Global'}</span> · ${esc(c.n)} <span class="mut">${c.d.slice(5)} ${c.h||''}</span>`;
+ const hasR=Number.isFinite(pn(c.r)),sv=EVS[c.i]!=null&&EVS[c.i]!==''?pn(EVS[c.i]):(hasR?pn(c.r):pn(c.x));
+ const num=x=>Number.isFinite(x)?x:null;
+ $('#evch').innerHTML=dBars([{lab:'Anterior',v:num(pn(c.a))},{lab:'Previsión',v:num(pn(c.x)),fc:1},{lab:hasR&&EVS[c.i]==null?'Actual':'Escenario',v:num(sv),hl:1}],col,true);
+ if(full)$('#evin').innerHTML=`<label>Anterior<input type="text" data-f="a" value="${esc(c.a||'')}"></label><label>Previsión<input type="text" data-f="x" value="${esc(c.x||'')}"></label><label>Actual<input type="text" data-f="r" value="${esc(c.r||'')}"></label><label>Escenario<input type="text" data-sc="1" value="${EVS[c.i]!=null?esc(EVS[c.i]):''}" placeholder="${Number.isFinite(sv)?F(sv):''}"></label><label>Impacto<select data-f="p"><option value="1">Bajo</option><option value="2">Medio</option><option value="3">Alto</option></select></label>`;
+ if(full)document.querySelector('#evin select').value=String(c.p);
+ const f=pn(c.x),a=pn(c.r);let t='';
+ if(Number.isFinite(a)&&Number.isFinite(f)){const d=a-f;t=Math.abs(d)<1e-9?'El dato coincide con la previsión. ':`Sorpresa: ${d>0?'por encima':'por debajo'} de la previsión en ${F(Math.abs(d))}. `}
+ if(!lk){$('#evw').textContent=t+'Este evento no está enlazado a ningún indicador del radar, así que no cambia las puntuaciones; sirve como referencia de calendario.';$('#evi').textContent='';$('#eva').hidden=true;return}
+ $('#eva').hidden=false;
+ const a0=X[lk.k];
+ if(!Number.isFinite(sv)){$('#evw').textContent=t+`Escribe un escenario para ${a0.n} y verás qué cambiaría en el radar.`;$('#evi').textContent='';$('#eva').disabled=true;return}
+ $('#eva').disabled=false;
+ const r=evSim(lk.id,lk.k,sv);
+ $('#evw').textContent=evWhy(lk.id,lk.k,r.old,sv,f);
+ const pl=(x,y)=>x.pl===y.pl?y.pl:x.pl+' → '+y.pl;
+ $('#evi').textContent=`En el radar, ${a0.n} de ${e[1]} pasa de ${F(r.old)} a ${F(sv)}. Puntuación macro ${f1(r.R0.m)} → ${f1(r.R1.m)} (puesto ${r.R0.r} → ${r.R1.r}); política ${f1(r.R0.p)} → ${f1(r.R1.p)} (${pl(r.R0,r.R1)}).`;
+}
+const f1=x=>x.toFixed(1);
+$('#cfl').addEventListener('click',e=>{const b=e.target.closest('button[data-ce]');if(!b)return;const h=S.cfh=S.cfh||[],i=h.indexOf(b.dataset.ce);if(i<0)h.push(b.dataset.ce);else h.splice(i,1);save();calv()});
+$('#cfl').addEventListener('change',e=>{if(e.target.id==='cmn'){S.cmn=+e.target.value;save();calv()}});
+$('#v-c').addEventListener('click',e=>{const x=e.target.closest('[data-ev]');if(x)evOpen(+x.dataset.ev)});
+$('#v-c').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const x=e.target.closest('.ev[data-ev]');if(x){e.preventDefault();evOpen(+x.dataset.ev)}});
+function evOpen(i){EVID=i;$('#evm').textContent='';evd(true);calv();$('#evd').scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('#evx').addEventListener('click',()=>{EVID=null;$('#evd').hidden=true;calv()});
+$('#evin').addEventListener('input',e=>{
+ const c=S.cal.find(q=>q.i===EVID),t=e.target;if(!c)return;
+ if(t.dataset.sc){EVS[c.i]=t.value===''?null:t.value}
+ else if(t.dataset.f){c[t.dataset.f]=t.dataset.f==='p'?+t.value:t.value;save();calv()}
+ evd(false);
+});
+$('#evin').addEventListener('change',e=>{if(e.target.dataset.f==='p'){const c=S.cal.find(q=>q.i===EVID);if(c){c.p=+e.target.value;save();calv()}}});
+$('#eva').addEventListener('click',()=>{
+ const c=S.cal.find(q=>q.i===EVID),lk=c&&evLink(c);if(!lk)return;
+ const hasR=Number.isFinite(pn(c.r)),sv=EVS[c.i]!=null&&EVS[c.i]!==''?pn(EVS[c.i]):(hasR?pn(c.r):pn(c.x));if(!Number.isFinite(sv))return;
+ const o=S.d[lk.id][lk.k];S.d[lk.id][lk.k]=sv;table();update();evd(false);
+ $('#evm').textContent=`Aplicado: antes ${fm2(o)}. Puedes volver a cambiarlo en la tabla de datos del radar.`;
+});
+const CRZ={
+us:{t:"Inflación por la energía frente a un empleo que se enfría",why:"El IPC sigue en 3,7 % y la Fed subió a 4,00–4,25 %, con una mediana que apunta a 4,6 % a fin de 2027. Pero las nóminas de noviembre cayeron y el PMI compuesto bajó a 51,3, así que cada subida adicional pesa más sobre el ciclo.",A:{n:"Presión persistente",if:"la subyacente se resiste por encima del 3 %",then:"la Fed sigue subiendo hacia el 4,6 %, el 10 años vuelve a 5 % y el dólar se fortalece"},B:{n:"Enfriamiento",if:"el paro sube y el PMI cae por debajo de 50",then:"la Fed pausa, el 2 años cae y la curva se empina"},w:[["sub",">",3.0,"A","Subyacente sobre el 3 %: la inflación ya no es solo energía."],["y10",">",5.0,"A","10 años sobre el 5 %: condiciones financieras más duras."],["paro",">",4.3,"B","Paro sobre el 4,3 %: el mercado laboral se debilita de verdad."],["pmi","<",50,"B","PMI compuesto bajo 50: contracción de la actividad."]]},
+ez:{t:"Terminar las subidas en el 3 % o pausar con menos crecimiento",why:"El BCE subió a 2,75 % el 17 de diciembre, su tercera subida del año, con el IPC en 3,7 %, la subyacente en 2,4 % y el PMI compuesto bajando a 51,3. La subyacente decidirá si hay una cuarta.",A:{n:"Una subida más",if:"la subyacente deja de bajar y se queda sobre el 2,6 %",then:"el tipo llega al 3,0 % en marzo, el euro se apoya y el Bund a 10 años sube de 3,1 %"},B:{n:"Pausa",if:"el PMI cae por debajo de 50 o el paro pasa del 6,8 %",then:"el BCE se queda en 2,75 %, el 2 años baja y la curva se empina"},w:[["sub",">",2.6,"A","Subyacente sobre el 2,6 %: la inflación de fondo no cede."],["ipc",">",4.0,"A","IPC sobre el 4 %: se repetiría el máximo de octubre."],["pmi","<",50,"B","PMI compuesto bajo 50: contracción."],["paro",">",6.8,"B","Paro sobre el 6,8 %: el empleo empieza a ceder."]]},
+es:{t:"Inflación muy por encima del área con tipos que no son suyos",why:"El IPC armonizado es 4,9 % frente al 3,7 % del área y la subyacente 3,5 %, con el tipo común del BCE en 2,75 %: el tipo real es negativo. El crecimiento es fuerte (2,7 %) y el paro, aún alto (10,3 %), baja.",A:{n:"Recalentamiento",if:"la subyacente sigue sobre el 3,5 %",then:"salarios y precios se retroalimentan y el BCE tendría que subir más de lo que necesita el resto del área"},B:{n:"Corrección energética",if:"el IPC baja del 4 %",then:"el tipo real se acerca a cero y la presión sobre el BCE se reparte con el resto del área"},w:[["sub",">",3.5,"A","Subyacente sobre el 3,5 %."],["paro","<",10.0,"A","Paro bajo el 10 %: mercado laboral tenso."],["ipc","<",4.0,"B","IPC bajo el 4 %: la energía deja de empujar."],["pmi","<",52,"B","PMI bajo 52: el crecimiento se modera."]]},
+uk:{t:"Estanflación suave con un banco central dividido",why:"El Banco de Inglaterra mantuvo el 4,00 % con una votación 5-4 y cuatro votos por subir. El IPC de noviembre fue 3,6 %, el paro sube a 4,7 % y el PMI compuesto cayó a 50,5. Un 10 años cerca del 5 % añade presión fiscal.",A:{n:"Otra subida",if:"la subyacente se acerca al 3 % o el IPC supera el 3,8 %",then:"el banco sube en febrero, la libra se recupera y el gilt sube"},B:{n:"Pausa larga",if:"el paro pasa del 5 % o el PMI baja de 50",then:"los votos por subir se diluyen, el 2 años cae y la libra sigue débil"},w:[["sub",">",3.0,"A","Subyacente sobre el 3 %."],["ipc",">",3.8,"A","IPC sobre el 3,8 %."],["paro",">",5.0,"B","Paro sobre el 5 %."],["pmi","<",50,"B","PMI compuesto bajo 50."],["y10",">",5.2,"R","Gilt a 10 años sobre el 5,2 %: tensión fiscal."]]},
+jp:{t:"Normalizar tipos con un yen que no reacciona",why:"El Banco de Japón subió a 1,50 % el 18 de diciembre (7-2), su tercera subida del año, pero el yen siguió cerca de 161 por dólar. La subyacente de noviembre fue 2,6 % y el tipo real sigue negativo, mientras el PIB cayó un 0,2 % trimestral en el tercer trimestre.",A:{n:"Más subidas",if:"la subyacente se mantiene sobre el 2,5 % y el yen sigue débil",then:"otra subida ya en marzo y techo del 1,75 % o más; el JGB sube y el riesgo de intervención baja"},B:{n:"Pausa por debilidad",if:"el PIB vuelve a contraerse o el JGB cae bajo el 2,3 %",then:"el banco espera, el yen se debilita más y aumenta el riesgo de intervención"},w:[["sub",">",2.5,"A","Subyacente sobre el 2,5 %: la inflación de fondo no cede."],["y10",">",2.8,"A","JGB a 10 años sobre el 2,8 %."],["y10","<",2.3,"B","JGB bajo el 2,3 %: el mercado duda de más subidas."],["pib","<",0.5,"B","Crecimiento interanual bajo el 0,5 %."]]},
+cn:{t:"Precios de consumo débiles con un IPP alto por la energía",why:"El IPC es 0,6 % y la subyacente 0,8 %, mientras el IPP está en 5,3 % por la energía. La inversión en capital fijo cae un 8,9 % en lo que va de año y el LPR lleva 17 meses en 3,0 %.",A:{n:"Más estímulo",if:"el IPC baja del 0,5 % y la inversión sigue cayendo",then:"recorte del LPR o del coeficiente de reservas, y el yuan se debilita"},B:{n:"Sin recortes",if:"el IPC sube del 1 % por traslado del IPP",then:"el PBoC mantiene el LPR y el apoyo recae en la política fiscal"},w:[["ipc","<",0.5,"A","IPC bajo el 0,5 %: deflación de fondo."],["paro",">",5.3,"A","Paro sobre el 5,3 %."],["ipc",">",1.0,"B","IPC sobre el 1 %: el IPP se traslada."],["ipp",">",6.0,"B","IPP sobre el 6 %: más presión de costes."]]},
+ca:{t:"Pausa tras dos subidas: la inflación cede pero el paro sigue alto",why:"El IPC de noviembre cayó a 2,4 % (subyacente 1,8 %) y el Banco de Canadá dejó de insinuar más subidas con el tipo en 2,75 %, en medio de su zona neutral. El paro está en 6,4 %.",A:{n:"Pausa o recorte",if:"la subyacente baja del 1,8 % o el paro sube del 6,8 %",then:"el banco se queda en 2,75 % o lo baja pronto, y el dólar canadiense pierde apoyo"},B:{n:"Otra subida",if:"el IPC vuelve al 3 %",then:"el rebote de la energía obligaría a subir otra vez"},w:[["sub","<",1.8,"A","Subyacente bajo el 1,8 %."],["paro",">",6.8,"A","Paro sobre el 6,8 %."],["ipc",">",3.0,"B","IPC sobre el 3 %."]]},
+au:{t:"Política restrictiva con la actividad en contracción",why:"El RBA mantuvo el 4,85 % por unanimidad y dice que el trabajo no ha terminado: el IPC es 4,9 % y la media recortada 3,8 %. Pero el PMI compuesto está en 46,1 y el paro bajó a 4,8 % solo en noviembre.",A:{n:"Otra subida",if:"la inflación subyacente sube sobre el 4 %",then:"el RBA sube en febrero y el dólar australiano gana apoyo"},B:{n:"Pausa larga",if:"el paro supera el 5 % o el PMI sigue bajo 46",then:"el RBA espera hasta bien entrado 2027 antes de recortar"},w:[["sub",">",4.0,"A","Subyacente sobre el 4 %."],["ipc",">",5.0,"A","IPC sobre el 5 %."],["paro",">",5.0,"B","Paro sobre el 5 %."],["pmi","<",46,"B","PMI bajo 46."]]},
+ch:{t:"Franco fuerte e inflación baja: cuándo mover un tipo en 0 %",why:"El SNB mantuvo el 0 % por sexta vez, pero endureció el lenguaje. El IPC es 1,4 % y la subyacente 0,6 %, y el mercado descuenta casi tres subidas hasta 2027.",A:{n:"Primera subida",if:"el IPC pasa del 1,5 % y la subyacente del 0,8 %",then:"el SNB sube desde 0 % antes de lo descontado y el franco se aprecia"},B:{n:"Sigue en 0 %",if:"el IPC baja del 1 %",then:"el banco no actúa y, si el franco se aprecia, interviene en divisas"},w:[["ipc",">",1.5,"A","IPC sobre el 1,5 %."],["sub",">",0.8,"A","Subyacente sobre el 0,8 %."],["ipc","<",1.0,"B","IPC bajo el 1 %."]]},
+nz:{t:"Dos subidas más en la senda del RBNZ con un crecimiento que se frena",why:"El OCR subió a 3,00 % y la senda del RBNZ apunta a 3,5 %, con el IPC en 3,7 % y el paro en 5,7 %. Pero el PIB del tercer trimestre creció solo un 0,3 % frente al 0,5 % previsto.",A:{n:"Senda hasta el 3,5 %",if:"el IPC pasa del 4 %",then:"el RBNZ sube dos veces más y el dólar neozelandés se apoya"},B:{n:"Parar antes",if:"el paro pasa del 6 % o el PIB se frena más",then:"el banco se detiene en 3,00–3,25 % y el 2 años baja"},w:[["ipc",">",4.0,"A","IPC sobre el 4 %."],["paro",">",6.0,"B","Paro sobre el 6 %."],["pib","<",2.0,"B","Crecimiento interanual bajo el 2 %."]]}};
+function xWatch(id){return CRZ[id].w.map(([k,op,th,br,msg])=>{const a=X[k],v=val(id,a),r=a.max-a.min,on=op===">"?v>th:v<th,d=(op===">"?v-th:th-v)/(r*.1);return{k,op,th,br,msg,v,on,r,pr:Math.max(0,Math.min(1,(d+1)/2)),near:!on&&Math.abs(v-th)<=r*.03,n:a.n,u:a.u}})}
+function xLean(w){const a=w.filter(x=>x.br==="A").reduce((q,x)=>q+x.pr,0),b=w.filter(x=>x.br==="B").reduce((q,x)=>q+x.pr,0);return{a,b,l:(a-b)/(a+b+1)}}
+const XC={A:"#ffb454",B:"#4fd6e8",R:"#ff6b6b"};
+function xGauge(x){
+ const W=170,H=22,r=x.r,lo=Math.min(x.th-r*.2,x.v-r*.03),hi=Math.max(x.th+r*.2,x.v+r*.03),px=q=>(q-lo)/(hi-lo)*(W-12)+6,c=XC[x.br]||"#7d909c",z=x.op===">"?[px(x.th),W-6]:[6,px(x.th)];
+ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${x.n}: ${fm2(x.v)}, umbral ${x.op} ${fm2(x.th)}"><rect x="6" y="9" width="${W-12}" height="4" rx="2" fill="var(--line)"/><rect x="${z[0].toFixed(1)}" y="7" width="${(z[1]-z[0]).toFixed(1)}" height="8" rx="2" fill="${c}" fill-opacity=".3"/><line x1="${px(x.th).toFixed(1)}" x2="${px(x.th).toFixed(1)}" y1="3" y2="19" stroke="var(--tx)" stroke-width="1.5"/><circle cx="${px(x.v).toFixed(1)}" cy="11" r="5" fill="${x.on?c:"var(--bg)"}" stroke="${c}" stroke-width="2"/></svg>`;
+}
+function xFork(c,L,col,cA,cB){
+ const A=Math.max(0,L.l),B=Math.max(0,-L.l),m=300+L.l*40,lw=q=>(5+q*11).toFixed(1);
+ return `<svg id="xf" viewBox="0 0 600 262" role="img" aria-label="Bifurcación entre ${esc(c.A.n)} y ${esc(c.B.n)}"><path d="M300 252V176" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M300 176C300 124 108 134 108 74" stroke="#ffb454" stroke-opacity="${(.3+A*.65).toFixed(2)}" stroke-width="${lw(A)}" fill="none" stroke-linecap="round"/><path d="M300 176C300 124 492 134 492 74" stroke="#4fd6e8" stroke-opacity="${(.3+B*.65).toFixed(2)}" stroke-width="${lw(B)}" fill="none" stroke-linecap="round"/><circle cx="${m.toFixed(0)}" cy="172" r="10" fill="var(--panel)" stroke="${col}" stroke-width="3.5"/><text x="${(m+18).toFixed(0)}" y="176" font-size="11" fill="var(--mut)">hoy</text>
+ <circle cx="108" cy="62" r="13" fill="#ffb454"/><text x="108" y="67" text-anchor="middle" font-size="14" font-weight="700" fill="#10171d">A</text><text x="108" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="var(--tx)">${esc(c.A.n)}</text><text x="108" y="44" text-anchor="middle" font-size="10.5" fill="var(--mut)">${cA?cA+" señal"+(cA===1?"":"es")+" en alerta":"sin alertas"}</text>
+ <circle cx="492" cy="62" r="13" fill="#4fd6e8"/><text x="492" y="67" text-anchor="middle" font-size="14" font-weight="700" fill="#10171d">B</text><text x="492" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="var(--tx)">${esc(c.B.n)}</text><text x="492" y="44" text-anchor="middle" font-size="10.5" fill="var(--mut)">${cB?cB+" señal"+(cB===1?"":"es")+" en alerta":"sin alertas"}</text></svg>`;
+}
+const CRX={
+us:{bp:[75,0],pr:["Dos subidas más hasta el 4,6 % (mediana de la Fed y futuros)","La energía a la baja ya empuja el IPC general"],np:["Una subyacente sostenida sobre el 3 %: haría falta una tercera subida","Paro sobre el 4,3 % con nóminas negativas: la Fed tendría que pausar"],as:[["2 años de EEUU",1,1,"El más sensible al camino de la Fed"],["10 años de EEUU",1,.7,"Sigue al 2 años con menos intensidad"],["Dólar",1,.6,"Sube si la Fed sorprende al alza"],["S&P 500",-1,.5,"Más tipos pesan sobre las valoraciones"]]},
+ez:{bp:[25,0],pr:["Una última subida del BCE al 3,0 % en marzo","Un PMI compuesto cerca de 51"],np:["Subyacente sobre el 2,6 %: abriría una cuarta subida","PMI bajo 50 y paro sobre el 6,8 %: el BCE se quedaría en 2,75 %"],as:[["2 años alemán",1,1,"Descuenta el camino del BCE"],["Bund a 10 años",1,.7,"Menos sensible que el 2 años"],["Euro",1,.6,"Se apoya si el BCE sorprende al alza"],["Euro Stoxx 50",-1,.5,"Tipos más altos restan a las valoraciones"]]},
+es:{bp:[50,0],pr:["La política común del BCE: 3,0 % en marzo","Crecimiento fuerte (2,7 %) y paro a la baja"],np:["Subyacente enquistada sobre el 3,5 %: el BCE iría más lejos de lo que necesita el resto del área","Una corrección de la energía que baje el IPC del 4 %"],as:[["Bono español a 10 años",1,.8,"Sigue al Bund con algo más de prima"],["Prima de riesgo",1,.4,"Se amplía si el BCE aprieta más de la cuenta"],["IBEX 35",-1,.4,"Mixto: los bancos suben y el resto baja"],["Euro",1,.6,"Se apoya si el BCE sorprende al alza"]]},
+uk:{bp:[50,0],pr:["Más subidas del BoE en 2027 con un 10 años cerca del 5 %","Una votación 5-4: la próxima decisión está abierta"],np:["IPC sobre el 3,8 % y subyacente cerca del 3 %: dos subidas en vez de una","Paro sobre el 5 % y PMI bajo 50: pausa larga"],as:[["Gilt a 2 años",1,1,"Descuenta el camino del BoE"],["Gilt a 10 años",1,.7,"Añade la prima fiscal"],["Libra",1,.6,"Sube si el BoE sorprende al alza"],["FTSE 100",-1,.3,"Poco sensible: una libra fuerte resta a los exportadores"]]},
+jp:{bp:[50,0],pr:["Una subida más en marzo con techo en el 1,75 %","Un JGB a 10 años entre el 2,5 % y el 2,8 %"],np:["Subyacente sobre el 2,5 % que lleve el techo al 2,0 % o más","Un PIB débil que aplace las subidas y deje el yen cerca de 161"],as:[["JGB a 10 años",1,1,"Sube si el banco sorprende al alza"],["Yen",1,.8,"Se aprecia si el BoJ endurece más"],["Nikkei 225",-1,.7,"Un yen fuerte pesa sobre los exportadores"],["Bancos japoneses",1,.6,"Ganan con tipos más altos"]]},
+cn:{bp:[-25,0],pr:["LPR sin cambios en el primer trimestre (encuesta de Reuters)","Un IPP alto visto como efecto de la energía"],np:["IPC bajo el 0,5 % que fuerce más estímulo","Traslado del IPP al IPC sobre el 1 %: adiós a los recortes"],as:[["Bono chino a 10 años",1,.9,"El rendimiento baja si hay más estímulo"],["Yuan",1,.5,"Se debilita con más estímulo"],["CSI 300",-1,.6,"Sube con más estímulo"]]},
+ca:{bp:[-25,25],pr:["Pausa en el 2,75 %, a mitad de la zona neutral","Un IPC que cae hacia el 2 %"],np:["Paro sobre el 6,8 % que abra la puerta a un recorte","Rebote del IPC al 3 % que obligue a subir otra vez"],as:[["Bono canadiense a 2 años",1,1,"Descuenta el camino del banco"],["Bono canadiense a 10 años",1,.7,"Menos sensible que el 2 años"],["Dólar canadiense",1,.6,"Se debilita si el banco se relaja"],["S&P/TSX",-1,.4,"Tipos más bajos ayudan a las valoraciones"]]},
+au:{bp:[25,0],pr:["RBA en pausa en el 4,85 % hasta bien entrado 2027","Recortes lejanos, no antes del tercer trimestre"],np:["Subyacente sobre el 4 %: reabriría las subidas","Paro sobre el 5 %: adelantaría los recortes"],as:[["Bono australiano a 3 años",1,1,"Descuenta el camino del RBA"],["Bono australiano a 10 años",1,.7,"Menos sensible que el 3 años"],["Dólar australiano",1,.7,"Sube si el RBA sorprende al alza"],["ASX 200",-1,.4,"Más tipos restan a las valoraciones"]]},
+ch:{bp:[25,0],pr:["Subidas del SNB descontadas hasta 2027","Un franco fuerte como freno a la inflación"],np:["IPC sobre el 1,5 %: primera subida antes de lo esperado","IPC bajo el 1 % con franco al alza: el SNB seguiría en 0 % más tiempo"],as:[["Bono suizo a 10 años",1,.7,"Sube si el SNB adelanta la subida"],["Franco",1,.7,"Se aprecia con tipos más altos"],["SMI",-1,.3,"Poco sensible: un franco fuerte resta a los exportadores"]]},
+nz:{bp:[50,25],pr:["Dos subidas más hasta el 3,5 % (senda del RBNZ)","Un PIB flojo ya conocido (0,3 % trimestral)"],np:["IPC sobre el 4 %: la senda superaría el 3,5 %","Paro sobre el 6 %: el banco pararía antes"],as:[["Swap a 2 años",1,1,"Descuenta el camino del RBNZ"],["Bono neozelandés a 10 años",1,.7,"Menos sensible que el 2 años"],["Dólar neozelandés",1,.7,"Sube si el RBNZ sorprende al alza"],["NZX 50",-1,.4,"Más tipos restan a las valoraciones"]]}};
+const pbf=v=>(v>0?"+":v<0?"−":"")+Math.abs(Math.round(v));
+function xsur(id){const o=(S.xo&&S.xo[id])||{},x=CRX[id],mk=S.d[id].desc,A=Number.isFinite(o.A)?o.A:x.bp[0],B=Number.isFinite(o.B)?o.B:x.bp[1];return{mk,A,B,sA:A-mk,sB:B-mk}}
+function xcards(){
+ $("#xg").innerHTML=SEED.map(([id,n,col])=>{const w=xWatch(id),L=xLean(w),on=w.filter(x=>x.on).length,q=xsur(id);
+  return `<button type="button" class="xc${S.xs===id?" sel":""}" data-x="${id}" style="border-left-color:${col}"><b style="color:${col}">${n}</b><small>${esc(CRZ[id].t)}</small><span class="balw"><i class="ea">A</i><span class="bal"><b style="left:${((L.l+1)/2*100).toFixed(0)}%"></b></span><i class="eb">B</i></span><small>${on?`${on} señal${on===1?"":"es"} en alerta`:"Sin señales en alerta"}${w.some(x=>x.near)?" · cerca de un umbral":""}</small><small>Descontado ${pbf(q.mk)} pb · sorpresa A ${pbf(q.sA)} / B ${pbf(q.sB)}</small></button>`}).join("");
+}
+function cruz(){S.xs=S.xs&&CRZ[S.xs]?S.xs:"us";xcards();xdet()}
+function xviz(){
+ const id=S.xs,c=CRZ[id],x=CRX[id],q=xsur(id),v=S.xv||"ab";
+ const lo=Math.min(-50,q.mk,q.A,q.B)-20,hi=Math.max(100,q.mk,q.A,q.B)+20,px=t=>30+(t-lo)/(hi-lo)*540,cl=t=>Math.max(70,Math.min(530,px(t)));
+ let m=`<svg viewBox="0 0 600 130" role="img" aria-label="Lo descontado frente a los escenarios A y B">`;
+ for(let t=Math.ceil(lo/25)*25;t<=hi;t+=25){const X0=px(t).toFixed(1);m+=`<line x1="${X0}" x2="${X0}" y1="62" y2="${t%50===0?72:68}" stroke="var(--grid)"/>`+(t%50===0?`<text x="${X0}" y="86" text-anchor="middle" font-size="10" fill="var(--mut)">${pbf(t)}</text>`:"")}
+ m+=`<line x1="30" x2="570" y1="62" y2="62" stroke="var(--grid)" stroke-width="2"/>`;
+ [["A",q.A,q.sA,"#ffb454",34],["B",q.B,q.sB,"#4fd6e8",106]].forEach(([k,b,s,col,yy])=>{
+  m+=`<line x1="${px(q.mk).toFixed(1)}" x2="${px(b).toFixed(1)}" y1="62" y2="62" stroke="${col}" stroke-width="6" stroke-opacity=".75" stroke-linecap="round"/><circle cx="${px(b).toFixed(1)}" cy="62" r="9" fill="${col}"/><text x="${px(b).toFixed(1)}" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#10171d">${k}</text><text x="${cl(b).toFixed(1)}" y="${yy}" text-anchor="middle" font-size="12" fill="var(--tx)">${k}: ${pbf(b)} pb</text><text x="${cl(b).toFixed(1)}" y="${yy+(k==="A"?14:-14)}" text-anchor="middle" font-size="10.5" fill="${col}">${Math.abs(s)<10?"ya descontado":"sorpresa "+pbf(s)+" pb"}</text>`});
+ m+=`<path d="M${px(q.mk).toFixed(1)} 50l8 12-8 12-8-12z" fill="var(--tx)"/><text x="${cl(q.mk).toFixed(1)}" y="${(q.mk===q.A||q.mk===q.B)?18:50-14}" text-anchor="middle" font-size="11" fill="var(--mut)" ${(q.mk===q.A||q.mk===q.B)?"":'style="display:none"'}>mercado</text></svg>`;
+ m+=`<p class="mut" style="margin:2px 0 0;font-size:11px;text-align:center">◆ = lo que el mercado ya descuenta en tipos a 12 meses (${pbf(q.mk)} pb). Las flechas de color miden cuánto se aleja cada escenario de eso.</p>`;
+ $("#xmeter").innerHTML=m;
+ const rows=s=>x.as.map(([n,h,w,why])=>{const mag=Math.min(1,Math.abs(s)/60),val=Math.sign(s)*h*w*mag,ab=Math.abs(val),lab=Math.abs(s)<10?"≈ sin sorpresa":`${val>0?"▲ sube":"▼ baja"} ${ab>=.5?"fuerte":ab>=.25?"moderada":"leve"}`;
+  return `<div class="ar"><div><b>${esc(n)}</b><small>${esc(why)}</small></div><span class="rb"><i style="left:${val>=0?50:50-ab*50}%;width:${ab*50}%;background:${val>=0?"#5fd38d":"#ff6b6b"}"></i></span><span class="rl">${lab}</span></div>`}).join("");
+ const pan=(k,b,s)=>`<div class="xs ${k.toLowerCase()}"><span class="ab">${k}</span><b>${esc(c[k].n)}</b><p class="mut" style="font-size:11.5px;margin:4px 0 8px">Tipos a 12 meses: ${pbf(b)} pb · ${Math.abs(s)<10?"ya descontado":"sorpresa de "+pbf(s)+" pb frente al mercado"}</p>${rows(s)}</div>`;
+ $("#xas").innerHTML=`<div class="xb${v==="ab"?"":" one"}">${v!=="B"?pan("A",q.A,q.sA):""}${v!=="A"?pan("B",q.B,q.sB):""}</div>`;
+ document.querySelectorAll("#xvw button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.xv===v)));
+}
+function xdet(){
+ const id=S.xs,[,n,col]=ecoc(id),c=CRZ[id],x=CRX[id],w=xWatch(id),L=xLean(w),t=tk(),q=xsur(id),cA=w.filter(z=>z.on&&z.br==="A").length,cB=w.filter(z=>z.on&&z.br==="B").length;
+ const ev=S.cal.filter(e=>e.e===id&&e.d>=t).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.h||"")<(b.h||"")?-1:1).slice(0,5);
+ const lean=Math.abs(L.l)<.12?(L.a+L.b>.8?"Señales mixtas: el panorama está en equilibrio":"Sin presión clara: hoy no se inclina"):(L.l>0?`Hoy pesa más «${c.A.n}»`:`Hoy pesa más «${c.B.n}»`);
+ const bd=z=>z.on?'<span class="bd on">En alerta</span>':z.near?'<span class="bd nr">Cerca</span>':'<span class="bd of">Lejos</span>';
+ $("#xd").innerHTML=`<h2><span style="color:${col}">${n}</span> · ${esc(c.t)}</h2><p style="margin:0 0 10px">${esc(c.why)}</p>
+ <div class="xf">${xFork(c,L,col,cA,cB)}</div><p style="text-align:center;margin:0"><b>${lean}</b></p><p class="mut" style="text-align:center;font-size:11px;margin:2px 0 14px">El grosor de cada rama refleja cuánta presión de los datos hay hacia ella; no es una probabilidad.</p>
+ <div class="xb"><div class="xs a"><span class="ab">A</span><b>${esc(c.A.n)}</b><p>Si ${esc(c.A.if)}…</p><p>…${esc(c.A.then)}.</p></div><div class="xs b"><span class="ab">B</span><b>${esc(c.B.n)}</b><p>Si ${esc(c.B.if)}…</p><p>…${esc(c.B.then)}.</p></div></div>
+ <h2 style="margin:18px 0 6px">¿Qué está descontado y qué no?</h2>
+ <div id="xmeter" class="xf"></div>
+ <div class="din" id="xin"><label>Descontado 12m (pb)<input type="number" step="5" id="xdesc" value="${q.mk}"></label><label>Escenario A (pb)<input type="number" step="5" id="xia" value="${q.A}"></label><label>Escenario B (pb)<input type="number" step="5" id="xib" value="${q.B}"></label><button type="button" id="xrs">Restablecer</button></div>
+ <p class="mut" style="font-size:11px;margin:6px 0 12px">Cambia los tres valores para probar otros supuestos: el descontado también actualiza el radar. Los escenarios son lectura mía.</p>
+ <div class="xb"><div class="xs"><b>✓ Ya está en el precio</b><ul>${x.pr.map(z=>`<li>${esc(z)}</li>`).join("")}</ul></div><div class="xs"><b>✗ Todavía no está en el precio</b><ul>${x.np.map(z=>`<li>${esc(z)}</li>`).join("")}</ul></div></div>
+ <h2 style="margin:18px 0 6px">¿Cómo se moverían los activos principales?</h2>
+ <div class="opts" id="xvw"><button type="button" data-xv="ab">Comparar A y B</button><button type="button" data-xv="A">Solo A</button><button type="button" data-xv="B">Solo B</button></div>
+ <div id="xas"></div>
+ <p class="mut" style="font-size:11px;margin:8px 0 0">La dirección y la intensidad dependen de cuánto se aleja cada escenario de lo descontado, no de la rama en sí: lo que ya está en el precio apenas mueve el activo. No es una previsión de precios.</p>
+ <h2 style="margin:18px 0 6px">Qué mirar: señales que cambiarían el panorama</h2>
+ <div class="scroll"><table id="xw"><thead><tr><th class="l">Indicador</th><th class="l">Medidor</th><th>Actual</th><th>Umbral</th><th>Estado</th><th>Rama</th><th class="l">Qué significaría</th></tr></thead><tbody>${w.map(z=>`<tr><td class="l">${z.n}</td><td class="l">${xGauge(z)}</td><td>${fm2(z.v)} ${esc(z.u||"")}</td><td>${z.op} ${fm2(z.th)}</td><td>${bd(z)}</td><td>${z.br==="R"?"Riesgo":z.br}</td><td class="l">${esc(z.msg)}</td></tr>`).join("")}</tbody></table></div>
+ <p class="mut" style="font-size:11px;margin:6px 0 0">En cada medidor, la línea blanca es el umbral y la zona coloreada es donde se activa la señal.</p>
+ <h2 style="margin:16px 0 6px">Próximos eventos que podrían moverlo</h2>
+ <div class="xe">${ev.length?ev.map(e=>`<button type="button" class="lk" data-xe="${e.i}">${e.d.slice(5)} ${e.h||""} · ${esc(e.n)}${e.x?` (previsión ${esc(e.x)})`:""}</button>`).join(""):'<span class="mut">No hay eventos de esta economía en el calendario: impórtalos desde Investing.</span>'}</div>
+ <h2 style="margin:16px 0 6px">Mi lectura</h2><textarea id="xn" aria-label="Mi lectura de ${n}" placeholder="Tu propia tesis sobre esta encrucijada"></textarea>`;
+ $("#xn").value=(S.xn||{})[id]||"";
+ xviz();
+}
+$("#xd").addEventListener("input",e=>{
+ const t=e.target;if(!["xdesc","xia","xib"].includes(t.id))return;const v=parseFloat(t.value),id=S.xs;if(!Number.isFinite(v))return;
+ if(t.id==="xdesc"){S.d[id].desc=v;update();}
+ else{const o=(S.xo=S.xo||{})[id]=S.xo[id]||{};if(t.id==="xia")o.A=v;else o.B=v;save()}
+ xviz();xcards();
+});
+$("#xd").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.xv){S.xv=b.dataset.xv;save();xviz()}
+ else if(b.id==="xrs"){const id=S.xs;if(S.xo)delete S.xo[id];S.d[id].desc=SV[id].desc;save();update();cruz()}
+});
+$("#xg").addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;S.xs=b.dataset.x;save();cruz()});
+$("#xd").addEventListener("click",e=>{const b=e.target.closest("button[data-xe]");if(!b)return;S.view="c";vw();save();evOpen(+b.dataset.xe)});
+$("#xd").addEventListener("input",e=>{if(e.target.id!=="xn")return;(S.xn=S.xn||{})[S.xs]=e.target.value;save()});
+const N=null,FQ={
+'us.tipo':[4.375,4.625,4.625,4.625],'ez.tipo':[3,3,3,3],'es.tipo':[3,3,3,3],'uk.tipo':[4.25,4.25,4.25,4.25],'jp.tipo':[1.75,1.75,1.75,1.75],'cn.tipo':[3,2.85,2.85,2.85],'ca.tipo':[2.75,2.75,2.75,2.75],'au.tipo':[4.85,4.85,4.6,4.6],'ch.tipo':[0,0,0,0],'nz.tipo':[3.25,3.5,3.5,3.5],
+'us.ipc':[3.1,2.9,2.7,N],'ez.ipc':[3.4,3.1,2.9,N],'uk.ipc':[3.3,3.2,3.0,N],'jp.ipc':[1.8,1.9,1.8,N],'cn.ipc':[0.8,1.0,1.1,N],'au.ipc':[3.6,3.4,2.9,N],'ch.ipc':[0.6,0.6,N,N],
+'us.y10':[4.74,4.68,4.62,N],'uk.y10':[5.0,4.93,4.85,N],'jp.y10':[2.54,2.49,2.44,N],'au.y10':[4.88,4.82,4.76,N],'ez.y10':[3.15,3.1,3.05,N],'es.y10':[3.72,3.66,3.6,N],'ca.y10':[3.54,3.48,3.42,N],'cn.y10':[1.57,1.56,1.55,N],'ch.y10':[0.36,0.32,0.29,N],
+'us.paro':[4.3,4.4,4.4,N],'au.paro':[5.0,4.8,N,N],'ca.paro':[7.1,7.2,N,N],'cn.paro':[5.1,5.2,N,N],'jp.paro':[2.6,2.4,N,N],'nz.paro':[5.2,5.1,N,N],'es.paro':[9.9,9.7,N,N],'ch.paro':[3.0,2.9,N,N],
+'ez.pib':[0.3,0.3,0.2,N],'ch.pib':[0.3,0.2,0.4,N],'uk.pib':[0.2,0.3,0.5,N],'au.pib':[0.4,0.4,N,N],'ca.pib':[0.4,0.5,N,N],'cn.pib':[0.9,1.0,N,N],'jp.pib':[0.5,0.6,N,N]};
+const FQE={'us.tipo':1,'jp.tipo':1,'cn.tipo':1,'nz.tipo':1,'au.paro':1,'ca.paro':1,'cn.paro':1,'jp.paro':1,'nz.paro':1,'es.paro':1,'ch.paro':1,'us.paro':1,'ez.pib':1,'ch.pib':1,'uk.pib':1,'au.pib':1,'ca.pib':1,'cn.pib':1,'jp.pib':1};
+function dFq(id,k){const key=id+'.'+k,u=HS.fq[key],a=u||FQ[key];if(!a||!a.some(x=>Number.isFinite(x)))return null;return{v:a.map(x=>Number.isFinite(x)?x:null),own:!!u,est:!!FQE[key]}}
+let armed=0;
+$('#rs').addEventListener('click',e=>{
+ if(!armed){armed=1;e.target.textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{armed=0;e.target.textContent='Restaurar datos'},3000);return}
+ armed=0;e.target.textContent='Restaurar datos';
+ const t=S.theme,cc=S.cal,cn=S.nid,cv=S.view;S=fresh();S.theme=t;S.cal=cc;S.nid=cn;S.view=cv;theme();wset();chips();ctl();table();update();
+});
+$('#ex').addEventListener('click',()=>{
+ $('#io').value=['Economía',...ED.map(a=>a.n)].join('\t')+'\n'+SEED.map(([id,n])=>[n,...ED.map(a=>S.d[id][a.k])].join('\t')).join('\n');
+ $('#iom').textContent='Tabla exportada: cópiala desde el cuadro.';
+});
+$('#im').addEventListener('click',()=>{
+ const rows=$('#io').value.trim().split(/\n/).map(r=>r.split(/\t|;/)),hd=rows[0].map(x=>x.trim().toLowerCase()),cols=ED.map(a=>hd.indexOf(a.n.toLowerCase()));
+ let n=0;
+ rows.slice(1).forEach(r=>{
+  const q=(r[0]||'').trim().toLowerCase(),s=SEED.find(s=>s[1].toLowerCase()===q||s[0]===q);if(!s)return;
+  ED.forEach((a,i)=>{const v=parseFloat((r[cols[i]]||'').replace(',','.'));if(cols[i]>=0&&Number.isFinite(v))S.d[s[0]][a.k]=v});n++;
+ });
+ table();update();
+ $('#iom').textContent=n?`${n} economías actualizadas.`:'No se reconoció ninguna fila: la primera columna debe ser el nombre de la economía y la primera fila, los nombres de los indicadores.';
+});
+
+['wg','wi','wb'].forEach(k=>$('#'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;S.w[k[1]]=v;update()}));
+$('#so').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sort=b.dataset.s;wset();update()});
+load();
+try{S.cv=JSON.parse(localStorage.getItem(KEY)||'{}').cv}catch(e){}
+if(S.cv!==DV){S.cal=S.cal.filter(q=>!q.n.includes('fecha aprox'));CAL.forEach(z=>{const c=S.cal.find(q=>q.d===z[0]&&q.n===z[2]);if(c){if(!c.r&&z[4])c.r=z[4]}else if(z[0]>='2026-12-14'&&!S.cal.some(q=>q.h&&q.d===z[0]&&q.e===z[1]))S.cal.push({i:S.nid++,d:z[0],e:z[1],n:z[2],x:z[3],r:z[4],p:z[5]})});S.cv=DV}
+theme();wset();chips();ctl();table();update();vw();age();
+})();
+</script></body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "Cauce",
+  "description": "Terminal en tiempo real de liquidez, macroeconomía, política monetaria, flujo de opciones y mercados globales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
